@@ -1,12 +1,15 @@
 import base from './base.js';
-import { nodeJestGlobals } from './_shared.js';
+import { nodeJestGlobals, nodePluginConfig } from './_shared.js';
 
 /**
  * lib — for headless TypeScript libraries (logger, shared-dto).
  *
- * base + Node/Jest globals + ESM. NOT type-checked (use lib-typechecked for
- * that). Consumers append their own `files`/`ignores` and any package-local
- * boundary rules.
+ * base (incl. unused-imports) + Node/Jest globals + ESM + n/prefer-node-protocol.
+ * NOT type-checked (use lib-typechecked for that), and intentionally NO
+ * consistent-type-imports — shared-dto's entities/DTOs rely on
+ * `emitDecoratorMetadata` (see `typeImportsConfig` in _shared.js for why).
+ * Consumers append their own `files`/`ignores` and any package-local boundary
+ * rules.
  */
 export default [
   ...base,
@@ -17,4 +20,5 @@ export default [
       globals: nodeJestGlobals,
     },
   },
+  nodePluginConfig,
 ];

@@ -3,14 +3,20 @@ import globals from 'globals';
 import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 import tseslint from 'typescript-eslint';
-import { sharedTsRules } from './_shared.js';
+import { sharedTsRules, unusedImportsConfig, typeImportsConfig } from './_shared.js';
 
 /**
  * react — for the React frontends (web, eval-svc-ui, token-svc-ui).
  *
  * eslint recommended + typescript-eslint recommended (NOT type-checked) +
  * react-hooks (flat recommended) + react-refresh (vite) + browser globals +
- * JSX + the shared rules.
+ * JSX + the shared rules + unused-imports + consistent-type-imports.
+ *
+ * `consistent-type-imports` + `no-import-type-side-effects` (typeImportsConfig)
+ * are REACT-ONLY: they keep type-only imports from pulling heavy runtime graphs
+ * (the shared-dto root-barrel browser crash, the googleapis-umbrella bloat) and
+ * are safe here because web has no `emitDecoratorMetadata`. They are excluded
+ * from nest/lib for that exact reason — see _shared.js.
  *
  * DEFERRED (recommendation #10): `eslint-plugin-react` and
  * `eslint-plugin-jsx-a11y` are NOT included — neither supports eslint 10 yet
@@ -34,4 +40,6 @@ export default [
     },
   },
   { rules: sharedTsRules },
+  unusedImportsConfig,
+  typeImportsConfig,
 ];

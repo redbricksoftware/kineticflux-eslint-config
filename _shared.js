@@ -1,4 +1,6 @@
 import globals from 'globals';
+import nodePlugin from 'eslint-plugin-n';
+import unusedImports from 'eslint-plugin-unused-imports';
 
 /**
  * Rules every kineticflux preset shares.
@@ -8,14 +10,104 @@ import globals from 'globals';
  * recommendedTypeChecked) BEFORE applying this rules block.
  *
  * - no-explicit-any: error           → recommendation #1 (enabled everywhere)
- * - no-unused-vars w/ `^_` ignore     → consistent unused-var policy
+ * - no-unused-vars: OFF here          → delegated to eslint-plugin-unused-imports
+ *   (see `unusedImportsConfig`) so `eslint --fix` can auto-strip dead imports,
+ *   which the @typescript-eslint rule cannot. Turning it off avoids duplicate
+ *   reports on the same unused binding.
  */
 export const sharedTsRules = {
   '@typescript-eslint/no-explicit-any': 'error',
-  '@typescript-eslint/no-unused-vars': [
-    'error',
-    { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' },
-  ],
+  '@typescript-eslint/no-unused-vars': 'off',
+};
+
+/**
+ * unused-imports — auto-fixable dead-import removal + the unused-var policy.
+ *
+ * Spread into EVERY preset. Replaces `@typescript-eslint/no-unused-vars` (set
+ * to `off` in `sharedTsRules`): `no-unused-imports` is fixable (strips the dead
+ * import on `--fix`), and `no-unused-vars` re-creates the `^_` ignore policy we
+ * would otherwise lose by disabling the TS rule.
+ */
+export const unusedImportsConfig = {
+  plugins: { 'unused-imports': unusedImports },
+  rules: {
+    'unused-imports/no-unused-imports': 'error',
+    'unused-imports/no-unused-vars': [
+      'error',
+      {
+        vars: 'all',
+        varsIgnorePattern: '^_',
+        args: 'after-used',
+        argsIgnorePattern: '^_',
+        caughtErrors: 'all',
+        caughtErrorsIgnorePattern: '^_',
+      },
+    ],
+  },
+};
+
+/*
+ * import-x (no-cycle / extensions) was evaluated and deliberately NOT adopted
+ * (2026-05-31):
+ *
+ *  - `import-x/extensions`: incompatible with our NodeNext `.js`-specifier →
+ *    `.ts`-file convention. It resolves `./foo.js` to the real `foo.ts` and
+ *    then demands the import literally say `.ts` ("Missing file extension
+ *    'ts'…") — i.e. it flags EVERY correct relative import. A missing extension
+ *    is already a hard `tsc` error under `moduleResolution: nodenext`, so the
+ *    compiler (not ESLint) is the real guard for that boot crash.
+ *  - `import-x/no-cycle`: verified (real CLI + real config) to NOT detect even a
+ *    textbook two-file cycle on eslint 10 / import-x 4.16 with our import style,
+ *    so it would be false confidence at a heavy graph-build cost. Use a
+ *    purpose-built circular-dep checker (`madge --circular`, `dpdm`) in CI
+ *    instead if/when we want that guard.
+ */
+
+/**
+ * eslint-plugin-n — Node-platform rules for the Node/ESM packages.
+ *
+ * Only `prefer-node-protocol` today: the ESM migration standardized on the
+ * `node:` builtin prefix (`node:fs`, not `fs`); this enforces it. Auto-fixable.
+ * (Pinned to n@17 — n@18 adds a `ts-declaration-location` peer we don't want.)
+ */
+export const nodePluginConfig = {
+  plugins: { n: nodePlugin },
+  rules: {
+    'n/prefer-node-protocol': 'error',
+  },
+};
+
+/**
+ * type-imports — standardize `import type` for type-only imports. Auto-fixable.
+ *
+ * REACT-ONLY by design. With `emitDecoratorMetadata` (shared-dto entities/DTOs
+ * and every NestJS controller/service/injected dependency) this rule is unsafe:
+ * it would convert a type that is referenced only in a decorated position into
+ * `import type`, which TypeScript fully elides — the emitted `design:type`
+ * metadata collapses to `Object` and TypeORM / class-validator / Nest DI break
+ * at runtime. So it is deliberately excluded from the `nest` and `lib` presets.
+ *
+ * In web it is a clean win: keeping type-only imports from pulling heavy runtime
+ * graphs is exactly what prevents the shared-dto root-barrel browser crash and
+ * the googleapis-umbrella bloat. `consistent-type-imports` needs no type info,
+ * so it works in the non-type-checked `react` preset.
+ */
+export const typeImportsConfig = {
+  rules: {
+    '@typescript-eslint/consistent-type-imports': 'error',
+    '@typescript-eslint/no-import-type-side-effects': 'error',
+  },
+};
+
+/**
+ * switch-exhaustiveness — force every `switch` over a union/enum to handle all
+ * members (or carry a default). This domain is enum-saturated (run status,
+ * connector authType, component/trigger kind); the recurring bug is "added an
+ * enum value, forgot a switch arm". TYPE-CHECKED presets only — it needs type
+ * information, so it ships in `nest` and `lib-typechecked`, not the others.
+ */
+export const switchExhaustivenessRule = {
+  '@typescript-eslint/switch-exhaustiveness-check': 'error',
 };
 
 /** Node + Jest ambient globals — used by the lib and nest presets. */

@@ -21,11 +21,47 @@ npm update @kineticflux/eslint-config
 
 | Preset | For | Bakes in |
 |---|---|---|
-| `./base` | (foundation) | eslint recommended + tseslint recommended + `no-explicit-any: error` + `no-unused-vars` (`^_` ignore) |
-| `./lib` | logger, shared-dto | base + Node/Jest globals + ESM |
-| `./lib-typechecked` | runner | like `lib` but `recommendedTypeChecked` (catches floating promises) |
-| `./nest` | eval-svc, svc, token-svc, sse-gateway | recommendedTypeChecked + prettier + `no-floating-promises: error` + Node/Jest globals + ESM |
-| `./react` | web, eval-svc-ui, token-svc-ui | recommended + react-hooks + react-refresh + browser globals + JSX |
+| `./base` | (foundation) | eslint recommended + tseslint recommended + `no-explicit-any: error` + unused-imports |
+| `./lib` | logger, shared-dto | base + Node/Jest globals + ESM + `n/prefer-node-protocol` |
+| `./lib-typechecked` | runner | like `lib` but `recommendedTypeChecked` (catches floating promises) + `switch-exhaustiveness-check` |
+| `./nest` | eval-svc, svc, token-svc, sse-gateway | recommendedTypeChecked + prettier + `no-floating-promises: error` + Node/Jest globals + ESM + `n/prefer-node-protocol` + `switch-exhaustiveness-check` + `no-console: error` |
+| `./react` | web, eval-svc-ui, token-svc-ui | recommended + react-hooks + react-refresh + browser globals + JSX + `consistent-type-imports` |
+
+### Shared rules (added 2026-05-31)
+
+- **unused-imports** (all presets): `unused-imports/no-unused-imports` (auto-fixable
+  dead-import removal — the `@typescript-eslint/no-unused-vars` rule it replaces
+  could only report, not strip) + `unused-imports/no-unused-vars` carrying the
+  `^_` ignore policy. `@typescript-eslint/no-unused-vars` is set to `off` to
+  avoid duplicate reports.
+- **`n/prefer-node-protocol`** (Node presets — `lib`, `lib-typechecked`, `nest`):
+  enforces the `node:` builtin prefix the ESM migration standardized on.
+- **`@typescript-eslint/switch-exhaustiveness-check`** (type-checked presets —
+  `lib-typechecked`, `nest`): every `switch` over a union/enum must handle all
+  members. Guards the enum-saturated domain (run status, connector authType,
+  component/trigger kind).
+- **`no-console: error`** (`nest`): backends log through `KFLogger`, never
+  `console`. Consumers may add a package-local override for bootstrap/scripts.
+- **`consistent-type-imports` + `no-import-type-side-effects`** (`react` only):
+  standardize `import type`. **Deliberately excluded from `nest`/`lib`** — with
+  `emitDecoratorMetadata` (shared-dto entities/DTOs, NestJS DI) the rule would
+  erase a decorator-referenced type and collapse the emitted `design:type`
+  metadata to `Object`, breaking TypeORM/class-validator/DI at runtime.
+
+### Evaluated and rejected: `import-x` no-cycle / extensions
+
+`eslint-plugin-import-x` was trialed for `no-cycle` (catch the ESM circular-import
+TDZ boot crashes) and `extensions` (require explicit `.js`), then dropped after
+verification on eslint 10 / import-x 4.16:
+
+- `import-x/extensions` resolves our NodeNext `./foo.js` specifier to the real
+  `foo.ts` and demands the import literally say `.ts`, flagging **every correct
+  relative import**. A missing extension is already a hard `tsc` error under
+  `moduleResolution: nodenext` — the compiler is the real guard.
+- `import-x/no-cycle` did **not** detect even a textbook two-file cycle (verified
+  via the real CLI + a real config file), so it would be false confidence at a
+  heavy graph-build cost. Use `madge --circular` / `dpdm` in CI if we want that
+  guard.
 
 ## Usage
 

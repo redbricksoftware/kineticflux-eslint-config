@@ -2,7 +2,12 @@ import js from '@eslint/js';
 import eslintPluginPrettierRecommended from 'eslint-plugin-prettier/recommended';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
-import { sharedTsRules } from './_shared.js';
+import {
+  sharedTsRules,
+  unusedImportsConfig,
+  nodePluginConfig,
+  switchExhaustivenessRule,
+} from './_shared.js';
 
 /**
  * nest — for the NestJS backends (eval-svc, svc, token-svc, sse-gateway).
@@ -14,6 +19,16 @@ import { sharedTsRules } from './_shared.js';
  * await on a tenant/money write is a real bug). The rest of the `no-unsafe-*`
  * family / require-await / unbound-method are left at the `error` they already
  * get from recommendedTypeChecked — no downgrade block.
+ *
+ * Also bundles:
+ *  - unused-imports (auto-fixable dead-import removal)
+ *  - n/prefer-node-protocol — the `node:` builtin-prefix convention
+ *  - switch-exhaustiveness-check — enum-saturated domain (run status, authType…)
+ *  - no-console: error — backends log through KFLogger, never console
+ *
+ * NO consistent-type-imports here: `emitDecoratorMetadata` makes it unsafe (it
+ * would erase decorator-referenced types and collapse TypeORM/DI metadata). See
+ * `typeImportsConfig` in _shared.js.
  *
  * The CONSUMER must supply the project service:
  *   languageOptions: {
@@ -33,8 +48,12 @@ export default [
   {
     rules: {
       ...sharedTsRules,
+      ...switchExhaustivenessRule,
       '@typescript-eslint/no-floating-promises': 'error',
       'prettier/prettier': ['error', { endOfLine: 'auto' }],
+      'no-console': 'error',
     },
   },
+  unusedImportsConfig,
+  nodePluginConfig,
 ];
