@@ -100,14 +100,26 @@ export const typeImportsConfig = {
 };
 
 /**
- * switch-exhaustiveness — force every `switch` over a union/enum to handle all
- * members (or carry a default). This domain is enum-saturated (run status,
- * connector authType, component/trigger kind); the recurring bug is "added an
- * enum value, forgot a switch arm". TYPE-CHECKED presets only — it needs type
- * information, so it ships in `nest` and `lib-typechecked`, not the others.
+ * switch-exhaustiveness — catch the "added an enum value, forgot a switch arm"
+ * bug. This domain is enum-saturated (run status, connector authType,
+ * component/trigger kind). TYPE-CHECKED presets only — it needs type info, so it
+ * ships in `nest` and `lib-typechecked`, not the others.
+ *
+ * `considerDefaultExhaustiveForUnions: true` is the load-bearing option. With the
+ * default (`false`) a `default:` clause does NOT count as covering the remaining
+ * members, so the rule fires on every INTENTIONAL partial switch — measured
+ * 2026-05-31 at 12 hits in svc and 119 in runner, of which exactly ONE was a
+ * real bug (a default-less `InputTypeENUM` switch); the other 130 were
+ * deliberate partials carrying a meaningful `default` (116 of them one
+ * /add-connector codegen template). With `true`, a switch that has a `default`
+ * is trusted and the rule fires ONLY on default-less switches missing members —
+ * i.e. exactly the genuine exhaustiveness bug, matching this codebase's
+ * convention (exhaustive switches omit `default`; catch-all switches carry one).
+ * Verified: `true` still flags the default-less enum gap, silences defaulted
+ * enum/union partials.
  */
 export const switchExhaustivenessRule = {
-  '@typescript-eslint/switch-exhaustiveness-check': 'error',
+  '@typescript-eslint/switch-exhaustiveness-check': ['error', { considerDefaultExhaustiveForUnions: true }],
 };
 
 /** Node + Jest ambient globals — used by the lib and nest presets. */

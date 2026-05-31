@@ -37,9 +37,13 @@ npm update @kineticflux/eslint-config
 - **`n/prefer-node-protocol`** (Node presets — `lib`, `lib-typechecked`, `nest`):
   enforces the `node:` builtin prefix the ESM migration standardized on.
 - **`@typescript-eslint/switch-exhaustiveness-check`** (type-checked presets —
-  `lib-typechecked`, `nest`): every `switch` over a union/enum must handle all
-  members. Guards the enum-saturated domain (run status, connector authType,
-  component/trigger kind).
+  `lib-typechecked`, `nest`): guards the enum-saturated domain (run status,
+  connector authType, component/trigger kind). Configured with
+  `considerDefaultExhaustiveForUnions: true` — a `switch` carrying a `default:`
+  is trusted; the rule fires ONLY on **default-less** switches that miss a
+  member (the genuine "added an enum value, forgot the arm" bug). The strict
+  default (`false`) was measured to flag 131 intentional partial-switches across
+  svc+runner for 1 real bug — pure noise — so it is deliberately relaxed.
 - **`no-console: error`** (`nest`): backends log through `KFLogger`, never
   `console`. Consumers may add a package-local override for bootstrap/scripts.
 - **`consistent-type-imports` + `no-import-type-side-effects`** (`react` only):
