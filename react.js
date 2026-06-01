@@ -3,7 +3,7 @@ import globals from 'globals';
 import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 import tseslint from 'typescript-eslint';
-import { sharedTsRules, unusedImportsConfig, typeImportsConfig } from './_shared.js';
+import { sharedTsRules, unusedImportsConfig, typeImportsConfig, restrictedSyntaxConfig } from './_shared.js';
 
 /**
  * react — for the React frontends (web, eval-svc-ui, token-svc-ui).
@@ -42,4 +42,5 @@ export default [
   { rules: sharedTsRules },
   unusedImportsConfig,
   typeImportsConfig,
+  restrictedSyntaxConfig,
 ];

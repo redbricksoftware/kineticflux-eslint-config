@@ -122,5 +122,42 @@ export const switchExhaustivenessRule = {
   '@typescript-eslint/switch-exhaustiveness-check': ['error', { considerDefaultExhaustiveForUnions: true }],
 };
 
+/**
+ * restricted-syntax — preventive ESM-import guards.
+ *
+ * Spread into EVERY preset (base/nest/react/lib/lib-typechecked) — note that
+ * `nest` and `react` do NOT extend `base`, so this block ships independently in
+ * all five rather than riding in via `base`.
+ *
+ * `ipaddr.js` guard: the package attaches its exports at runtime
+ * (`module.exports = obj; obj.parse = ...`). Under native ESM, cjs-module-lexer
+ * statically analyzes the module and can only see the `default` export — the
+ * runtime-attached `parse`/`process`/etc. are invisible, so a namespace import
+ * (`import * as ipaddr`) or a named import (`import { parse }`) resolves to
+ * `undefined` at runtime and crashes (this was the G5 finding: `ipaddr.parse`
+ * undefined under ESM took out the egress IP allowlist). Use the default import
+ * — `import ipaddr from 'ipaddr.js'` — which is the only shape ESM exposes.
+ *
+ * `no-restricted-imports` cannot express "ban namespace/named but keep default",
+ * so this uses `no-restricted-syntax` with AST selectors instead.
+ */
+export const restrictedSyntaxConfig = {
+  rules: {
+    'no-restricted-syntax': [
+      'error',
+      {
+        selector: "ImportDeclaration[source.value='ipaddr.js'] > ImportNamespaceSpecifier",
+        message:
+          "Do not use `import * as ipaddr from 'ipaddr.js'`. ipaddr.js attaches its exports at runtime, so cjs-module-lexer only exposes `default` under native ESM — a namespace import is `undefined` at runtime. Use `import ipaddr from 'ipaddr.js'` instead.",
+      },
+      {
+        selector: "ImportDeclaration[source.value='ipaddr.js'] > ImportSpecifier",
+        message:
+          "Do not use named imports from 'ipaddr.js' (e.g. `import { parse } from 'ipaddr.js'`). ipaddr.js attaches its exports at runtime, so cjs-module-lexer only exposes `default` under native ESM — named imports are `undefined` at runtime. Use `import ipaddr from 'ipaddr.js'` instead.",
+      },
+    ],
+  },
+};
+
 /** Node + Jest ambient globals — used by the lib and nest presets. */
 export const nodeJestGlobals = { ...globals.node, ...globals.jest };

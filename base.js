@@ -1,6 +1,6 @@
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
-import { sharedTsRules, unusedImportsConfig } from './_shared.js';
+import { sharedTsRules, unusedImportsConfig, restrictedSyntaxConfig } from './_shared.js';
 
 /**
  * base — the TypeScript foundation every other preset builds on.
@@ -14,4 +14,5 @@ export default [
   ...tseslint.configs.recommended,
   { rules: sharedTsRules },
   unusedImportsConfig,
+  restrictedSyntaxConfig,
 ];

@@ -6,6 +6,7 @@ import {
   unusedImportsConfig,
   nodePluginConfig,
   switchExhaustivenessRule,
+  restrictedSyntaxConfig,
 } from './_shared.js';
 
 /**
@@ -38,4 +39,5 @@ export default [
   unusedImportsConfig,
   nodePluginConfig,
   { rules: switchExhaustivenessRule },
+  restrictedSyntaxConfig,
 ];
