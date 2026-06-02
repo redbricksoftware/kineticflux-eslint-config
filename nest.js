@@ -1,14 +1,7 @@
 import js from '@eslint/js';
 import eslintPluginPrettierRecommended from 'eslint-plugin-prettier/recommended';
 import tseslint from 'typescript-eslint';
-import {
-  sharedTsRules,
-  nodeJestGlobals,
-  unusedImportsConfig,
-  nodePluginConfig,
-  switchExhaustivenessRule,
-  restrictedSyntaxConfig,
-} from './_shared.js';
+import { sharedTsRules, nodeJestGlobals, unusedImportsConfig, nodePluginConfig, switchExhaustivenessRule, restrictedSyntaxConfig } from './_shared.js';
 
 /**
  * nest — for the NestJS backends (eval-svc, svc, token-svc, sse-gateway).

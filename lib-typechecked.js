@@ -1,13 +1,6 @@
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
-import {
-  sharedTsRules,
-  nodeJestGlobals,
-  unusedImportsConfig,
-  nodePluginConfig,
-  switchExhaustivenessRule,
-  restrictedSyntaxConfig,
-} from './_shared.js';
+import { sharedTsRules, nodeJestGlobals, unusedImportsConfig, nodePluginConfig, switchExhaustivenessRule, restrictedSyntaxConfig } from './_shared.js';
 
 /**
  * lib-typechecked — type-checked variant of `lib` for the runner engine,

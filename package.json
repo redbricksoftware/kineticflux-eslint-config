@@ -4,8 +4,13 @@
   "private": true,
   "type": "module",
   "description": "Shared ESLint flat-config presets for the kineticflux workspace (base / nest / react / lib / lib-typechecked).",
-  "repository": { "type": "git", "url": "git+https://github.com/redbricksoftware/kineticflux-eslint-config.git" },
-  "bugs": { "url": "https://github.com/redbricksoftware/kineticflux-eslint-config/issues" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/redbricksoftware/kineticflux-eslint-config.git"
+  },
+  "bugs": {
+    "url": "https://github.com/redbricksoftware/kineticflux-eslint-config/issues"
+  },
   "homepage": "https://github.com/redbricksoftware/kineticflux-eslint-config#readme",
   "exports": {
     "./base": "./base.js",
@@ -26,9 +31,13 @@
     "restricted-syntax.js",
     "README.md"
   ],
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
-    "smoke": "node ./scripts/smoke.mjs"
+    "smoke": "node ./scripts/smoke.mjs",
+    "format:check": "prettier --check \"**/*.{js,mjs,json,md,yml}\"",
+    "format": "prettier --write \"**/*.{js,mjs,json,md,yml}\""
   },
   "dependencies": {
     "@eslint/js": "^10.0.1",

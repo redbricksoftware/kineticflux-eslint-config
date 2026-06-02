@@ -24,8 +24,16 @@ const SWITCH = '@typescript-eslint/switch-exhaustiveness-check';
 
 const PRESETS = {
   base: { sample: 'sample.ts', typeChecked: false, requiredRules: [...COMMON] },
-  lib: { sample: 'sample.ts', typeChecked: false, requiredRules: [...COMMON, NODE] },
-  'lib-typechecked': { sample: 'sample.ts', typeChecked: true, requiredRules: [...COMMON, NODE, SWITCH] },
+  lib: {
+    sample: 'sample.ts',
+    typeChecked: false,
+    requiredRules: [...COMMON, NODE],
+  },
+  'lib-typechecked': {
+    sample: 'sample.ts',
+    typeChecked: true,
+    requiredRules: [...COMMON, NODE, SWITCH],
+  },
   nest: {
     sample: 'sample.ts',
     typeChecked: true,
@@ -61,10 +69,16 @@ async function deepLint(name, meta, presetConfig) {
   const overrideConfig = [...presetConfig];
   if (meta.typeChecked) {
     overrideConfig.push({
-      languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: fixturesDir } },
+      languageOptions: {
+        parserOptions: { projectService: true, tsconfigRootDir: fixturesDir },
+      },
     });
   }
-  const eslint = new ESLint({ cwd: fixturesDir, overrideConfigFile: true, overrideConfig });
+  const eslint = new ESLint({
+    cwd: fixturesDir,
+    overrideConfigFile: true,
+    overrideConfig,
+  });
   let results;
   try {
     results = await eslint.lintFiles([meta.sample]);
@@ -95,10 +109,16 @@ async function assertGuards(meta, presetConfig) {
   const overrideConfig = [...presetConfig];
   if (meta.typeChecked) {
     overrideConfig.push({
-      languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: fixturesDir } },
+      languageOptions: {
+        parserOptions: { projectService: true, tsconfigRootDir: fixturesDir },
+      },
     });
   }
-  const eslint = new ESLint({ cwd: fixturesDir, overrideConfigFile: true, overrideConfig });
+  const eslint = new ESLint({
+    cwd: fixturesDir,
+    overrideConfigFile: true,
+    overrideConfig,
+  });
   const config = await eslint.calculateConfigForFile(path.join(fixturesDir, meta.sample));
   const missing = meta.requiredRules.filter((rule) => {
     const entry = config.rules?.[rule];

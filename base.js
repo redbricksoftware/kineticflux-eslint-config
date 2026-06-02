@@ -9,10 +9,4 @@ import { sharedTsRules, unusedImportsConfig, restrictedSyntaxConfig } from './_s
  * the shared rule block + unused-imports. No globals and no `files` scoping:
  * leaf presets (lib / react) and consumers add those.
  */
-export default [
-  js.configs.recommended,
-  ...tseslint.configs.recommended,
-  { rules: sharedTsRules },
-  unusedImportsConfig,
-  restrictedSyntaxConfig,
-];
+export default [js.configs.recommended, ...tseslint.configs.recommended, { rules: sharedTsRules }, unusedImportsConfig, restrictedSyntaxConfig];

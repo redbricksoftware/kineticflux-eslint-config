@@ -19,13 +19,13 @@ npm update @kineticflux/eslint-config
 
 ## Presets
 
-| Preset | For | Bakes in |
-|---|---|---|
-| `./base` | (foundation) | eslint recommended + tseslint recommended + `no-explicit-any: error` + unused-imports |
-| `./lib` | logger, shared-dto | base + Node/Jest globals + ESM + `n/prefer-node-protocol` |
-| `./lib-typechecked` | runner | like `lib` but `recommendedTypeChecked` (catches floating promises) + `switch-exhaustiveness-check` |
-| `./nest` | eval-svc, svc, token-svc, sse-gateway | recommendedTypeChecked + prettier + `no-floating-promises: error` + Node/Jest globals + ESM + `n/prefer-node-protocol` + `switch-exhaustiveness-check` + `no-console: error` |
-| `./react` | web, eval-svc-ui, token-svc-ui | recommended + react-hooks + react-refresh + browser globals + JSX + `consistent-type-imports` |
+| Preset              | For                                   | Bakes in                                                                                                                                                                     |
+| ------------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `./base`            | (foundation)                          | eslint recommended + tseslint recommended + `no-explicit-any: error` + unused-imports                                                                                        |
+| `./lib`             | logger, shared-dto                    | base + Node/Jest globals + ESM + `n/prefer-node-protocol`                                                                                                                    |
+| `./lib-typechecked` | runner                                | like `lib` but `recommendedTypeChecked` (catches floating promises) + `switch-exhaustiveness-check`                                                                          |
+| `./nest`            | eval-svc, svc, token-svc, sse-gateway | recommendedTypeChecked + prettier + `no-floating-promises: error` + Node/Jest globals + ESM + `n/prefer-node-protocol` + `switch-exhaustiveness-check` + `no-console: error` |
+| `./react`           | web, eval-svc-ui, token-svc-ui        | recommended + react-hooks + react-refresh + browser globals + JSX + `consistent-type-imports`                                                                                |
 
 ### Shared rules (added 2026-05-31)
 
@@ -73,16 +73,14 @@ Each consumer imports a preset, spreads it, then appends **package-local** rules
 (import boundaries, i18next sweeps, uuid/orgId guards — these stay per-package).
 
 **Library (logger):**
+
 ```js
 import lib from '@kineticflux/eslint-config/lib';
-export default [
-  ...lib,
-  { files: ['src/**/*.ts', 'tests/**/*.ts'] },
-  { ignores: ['dist/**', 'node_modules/**'] },
-];
+export default [...lib, { files: ['src/**/*.ts', 'tests/**/*.ts'] }, { ignores: ['dist/**', 'node_modules/**'] }];
 ```
 
 **Type-checked library (runner)** — supply the project service locally:
+
 ```js
 import libTypechecked from '@kineticflux/eslint-config/lib-typechecked';
 export default [
@@ -90,7 +88,10 @@ export default [
   {
     files: ['src/**/*.ts', 'tests/**/*.ts'],
     languageOptions: {
-      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
     },
   },
   /* ...package-local no-restricted-imports boundary blocks... */
@@ -98,6 +99,7 @@ export default [
 ```
 
 **NestJS backend** — supply the project service locally:
+
 ```js
 import nest from '@kineticflux/eslint-config/nest';
 export default [
@@ -105,7 +107,10 @@ export default [
   ...nest,
   {
     languageOptions: {
-      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
     },
   },
   /* ...package-local rules... */
@@ -113,6 +118,7 @@ export default [
 ```
 
 **React frontend:**
+
 ```js
 import react from '@kineticflux/eslint-config/react';
 export default [
