@@ -6,10 +6,45 @@
 // is the exact drift that silently breaks all 10 consumers' lint runs, and a
 // relative-path smoke would sail right past it. Run with `npm run smoke` from
 // the package root.
-const subpaths = ['base', 'nest', 'react', 'lib', 'lib-typechecked'];
+import pkg from '../package.json' with { type: 'json' };
+
+// PRESETS drives both the smoke-load loop and the cross-check against package.json
+// exports. Add/remove entries here when adding/removing a preset subpath. (Later
+// tasks populate each entry with sample/typeChecked/requiredRules fields.)
+const PRESETS = {
+  base: {},
+  lib: {},
+  'lib-typechecked': {},
+  nest: {},
+  react: {},
+};
+
+// Non-preset public subpaths (helpers / package.json) — exported but NOT smoke-
+// loaded as flat-config arrays. Add new non-preset exports here, or the cross-check
+// will flag them as untested presets. ('package.json' is listed ahead of Task 7,
+// which adds that export.)
+const NON_PRESET_SUBPATHS = new Set(['restricted-syntax', 'package.json']);
+
+// Cross-check: every preset is exported, and every preset-shaped export is in the map.
+const exportSubpaths = Object.keys(pkg.exports).map((k) => k.replace(/^\.\//, ''));
+const presetExports = exportSubpaths.filter((s) => !NON_PRESET_SUBPATHS.has(s));
+const mapKeys = Object.keys(PRESETS);
 
 let failed = false;
-for (const name of subpaths) {
+for (const name of mapKeys) {
+  if (!presetExports.includes(name)) {
+    console.error(`✗ preset '${name}' is in the smoke map but missing from package.json exports`);
+    failed = true;
+  }
+}
+for (const name of presetExports) {
+  if (!mapKeys.includes(name)) {
+    console.error(`✗ export './${name}' looks like a preset but is not in the smoke map (untested)`);
+    failed = true;
+  }
+}
+
+for (const name of mapKeys) {
   const specifier = `@kineticflux/eslint-config/${name}`;
   try {
     const mod = await import(specifier);
