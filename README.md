@@ -25,7 +25,7 @@ npm update @kineticflux/eslint-config
 | `./lib`             | logger, shared-dto                    | base + Node/Jest globals + ESM + `n/prefer-node-protocol`                                                                                                                    |
 | `./lib-typechecked` | runner                                | like `lib` but `recommendedTypeChecked` (catches floating promises) + `switch-exhaustiveness-check`                                                                          |
 | `./nest`            | eval-svc, svc, token-svc, sse-gateway | recommendedTypeChecked + prettier + `no-floating-promises: error` + Node/Jest globals + ESM + `n/prefer-node-protocol` + `switch-exhaustiveness-check` + `no-console: error` |
-| `./react`           | web, eval-svc-ui, token-svc-ui        | recommended + react-hooks + react-refresh + browser globals + JSX + `consistent-type-imports`                                                                                |
+| `./react`           | web, eval-svc-ui, token-svc-ui        | recommended + react-hooks + react-refresh + browser globals + JSX + `consistent-type-imports` + `no-import-type-side-effects`                                                |
 
 ### Shared rules (added 2026-05-31)
 
