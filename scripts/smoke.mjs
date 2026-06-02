@@ -6,17 +6,22 @@
 // is the exact drift that silently breaks all 10 consumers' lint runs, and a
 // relative-path smoke would sail right past it. Run with `npm run smoke` from
 // the package root.
+import path from 'node:path';
+import { ESLint } from 'eslint';
 import pkg from '../package.json' with { type: 'json' };
 
+const fixturesDir = path.join(import.meta.dirname, 'fixtures');
+
 // PRESETS drives both the smoke-load loop and the cross-check against package.json
-// exports. Add/remove entries here when adding/removing a preset subpath. (Later
-// tasks populate each entry with sample/typeChecked/requiredRules fields.)
+// exports. Add/remove entries here when adding/removing a preset subpath. Each
+// entry specifies the fixture sample file to lint and whether the preset requires
+// type-checked rules (which need a projectService pointed at the fixtures tsconfig).
 const PRESETS = {
-  base: {},
-  lib: {},
-  'lib-typechecked': {},
-  nest: {},
-  react: {},
+  base: { sample: 'sample.ts', typeChecked: false },
+  lib: { sample: 'sample.ts', typeChecked: false },
+  'lib-typechecked': { sample: 'sample.ts', typeChecked: true },
+  nest: { sample: 'sample.ts', typeChecked: true },
+  react: { sample: 'sample.tsx', typeChecked: false },
 };
 
 // Non-preset public subpaths (helpers / package.json) — exported but NOT smoke-
@@ -29,6 +34,40 @@ const NON_PRESET_SUBPATHS = new Set(['restricted-syntax', 'package.json']);
 const exportSubpaths = Object.keys(pkg.exports).map((k) => k.replace(/^\.\//, ''));
 const presetExports = exportSubpaths.filter((s) => !NON_PRESET_SUBPATHS.has(s));
 const mapKeys = Object.keys(PRESETS);
+
+/**
+ * Actually run ESLint with the preset against a fixture file. Catches invalid
+ * rule IDs and rule-option schema violations that the array check cannot — those
+ * only surface when ESLint applies the config to a file. Type-checked presets
+ * get a projectService pointed at the fixtures tsconfig (what consumers supply).
+ * We do NOT assert zero lint messages (prettier/style deltas are fine) — only
+ * that the run did not THROW and produced no config-level error.
+ */
+async function deepLint(name, meta, presetConfig) {
+  const overrideConfig = [...presetConfig];
+  if (meta.typeChecked) {
+    overrideConfig.push({
+      languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: fixturesDir } },
+    });
+  }
+  const eslint = new ESLint({ cwd: fixturesDir, overrideConfigFile: true, overrideConfig });
+  let results;
+  try {
+    results = await eslint.lintFiles([meta.sample]);
+  } catch (err) {
+    return `${name}: threw while linting ${meta.sample} — ${err.message}`;
+  }
+  const configErrors = results
+    .flatMap((r) => r.messages)
+    // m.fatal catches parse errors in the fixture; the /was not found/ branch is
+    // defense-in-depth (unknown rule IDs and bad rule-option schemas already throw
+    // at ESLint init and are caught above).
+    .filter((m) => m.fatal || /was not found/i.test(m.message));
+  if (configErrors.length > 0) {
+    return `${name}: config-level lint error: ${configErrors.map((m) => m.message).join('; ')}`;
+  }
+  return null;
+}
 
 let failed = false;
 for (const name of mapKeys) {
@@ -54,6 +93,13 @@ for (const name of mapKeys) {
       failed = true;
     } else {
       console.log(`✓ ${specifier}: ${cfg.length} config object(s)`);
+      const lintErr = await deepLint(name, PRESETS[name], cfg);
+      if (lintErr) {
+        console.error(`✗ ${specifier}: ${lintErr}`);
+        failed = true;
+      } else {
+        console.log(`✓ ${specifier}: lints a sample cleanly`);
+      }
     }
   } catch (err) {
     console.error(`✗ ${specifier}: threw on import — ${err.message}`);
