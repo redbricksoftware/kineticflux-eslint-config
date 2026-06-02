@@ -1,9 +1,9 @@
 import js from '@eslint/js';
 import eslintPluginPrettierRecommended from 'eslint-plugin-prettier/recommended';
-import globals from 'globals';
 import tseslint from 'typescript-eslint';
 import {
   sharedTsRules,
+  nodeJestGlobals,
   unusedImportsConfig,
   nodePluginConfig,
   switchExhaustivenessRule,
@@ -42,7 +42,8 @@ export default [
   eslintPluginPrettierRecommended,
   {
     languageOptions: {
-      globals: { ...globals.node, ...globals.jest },
+      ecmaVersion: 2022,
+      globals: nodeJestGlobals,
       sourceType: 'module',
     },
   },

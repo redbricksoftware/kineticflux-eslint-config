@@ -28,7 +28,7 @@ import {
 export default [
   js.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,
-  { rules: sharedTsRules },
+  { rules: { ...sharedTsRules, ...switchExhaustivenessRule } },
   {
     languageOptions: {
       ecmaVersion: 2022,
@@ -38,6 +38,5 @@ export default [
   },
   unusedImportsConfig,
   nodePluginConfig,
-  { rules: switchExhaustivenessRule },
   restrictedSyntaxConfig,
 ];
