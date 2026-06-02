@@ -139,3 +139,27 @@ punch-list for the exact snippet.
   one exception is a plugin a consumer references in its OWN local config (e.g.
   `web` keeps `eslint-plugin-i18next`).
 - Ships source only — nothing to build or push besides the `.js` files.
+
+### Consumer hazard: `no-restricted-syntax` is replaced, not merged
+
+Flat config does **not** merge a rule's options — a later config object that sets
+`no-restricted-syntax` REPLACES the whole array, silently dropping this package's
+ipaddr.js ESM guard. If a consumer needs its own `no-restricted-syntax` (uuid /
+orgId guards, etc.), spread the shared selectors back in:
+
+```js
+import { ipaddrRestrictedSyntaxSelectors } from '@kineticflux/eslint-config/restricted-syntax';
+
+export default [
+  ...nest,
+  {
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...ipaddrRestrictedSyntaxSelectors,
+        /* ...your package-local selectors... */
+      ],
+    },
+  },
+];
+```

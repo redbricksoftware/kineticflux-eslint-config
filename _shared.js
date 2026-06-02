@@ -141,21 +141,32 @@ export const switchExhaustivenessRule = {
  * `no-restricted-imports` cannot express "ban namespace/named but keep default",
  * so this uses `no-restricted-syntax` with AST selectors instead.
  */
+
+/**
+ * ipaddr.js ESM-safety selectors. Exported on their own so a consumer that needs
+ * its OWN `no-restricted-syntax` block can spread these back in.
+ *
+ * Flat config REPLACES a rule's entire option array — it does NOT merge. A
+ * consumer that sets `no-restricted-syntax` (e.g. a uuid/orgId guard) without
+ * re-including these silently drops the ipaddr guard (re-opening the G5 bug:
+ * `ipaddr.parse` undefined under native ESM). See README § "Consumer hazard".
+ */
+export const ipaddrRestrictedSyntaxSelectors = [
+  {
+    selector: "ImportDeclaration[source.value='ipaddr.js'] > ImportNamespaceSpecifier",
+    message:
+      "Do not use `import * as ipaddr from 'ipaddr.js'`. ipaddr.js attaches its exports at runtime, so cjs-module-lexer only exposes `default` under native ESM — a namespace import is `undefined` at runtime. Use `import ipaddr from 'ipaddr.js'` instead.",
+  },
+  {
+    selector: "ImportDeclaration[source.value='ipaddr.js'] > ImportSpecifier",
+    message:
+      "Do not use named imports from 'ipaddr.js' (e.g. `import { parse } from 'ipaddr.js'`). ipaddr.js attaches its exports at runtime, so cjs-module-lexer only exposes `default` under native ESM — named imports are `undefined` at runtime. Use `import ipaddr from 'ipaddr.js'` instead.",
+  },
+];
+
 export const restrictedSyntaxConfig = {
   rules: {
-    'no-restricted-syntax': [
-      'error',
-      {
-        selector: "ImportDeclaration[source.value='ipaddr.js'] > ImportNamespaceSpecifier",
-        message:
-          "Do not use `import * as ipaddr from 'ipaddr.js'`. ipaddr.js attaches its exports at runtime, so cjs-module-lexer only exposes `default` under native ESM — a namespace import is `undefined` at runtime. Use `import ipaddr from 'ipaddr.js'` instead.",
-      },
-      {
-        selector: "ImportDeclaration[source.value='ipaddr.js'] > ImportSpecifier",
-        message:
-          "Do not use named imports from 'ipaddr.js' (e.g. `import { parse } from 'ipaddr.js'`). ipaddr.js attaches its exports at runtime, so cjs-module-lexer only exposes `default` under native ESM — named imports are `undefined` at runtime. Use `import ipaddr from 'ipaddr.js'` instead.",
-      },
-    ],
+    'no-restricted-syntax': ['error', ...ipaddrRestrictedSyntaxSelectors],
   },
 };
 
