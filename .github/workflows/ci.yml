@@ -31,13 +31,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '25'
-          cache: npm
+          # No `cache: npm`: package-lock.json is gitignored for this shared
+          # config (consumers resolve their own deps), so there's no lockfile to
+          # cache-key on — and `npm ci` would fail. Use `npm install` below.
       - name: Install deps (retry — registry fetches can hit ECONNRESET)
         run: |
           for i in 1 2 3; do
-            npm ci && exit 0
-            echo "::warning::npm ci attempt $i failed; retrying in 20s"
+            npm install && exit 0
+            echo "::warning::npm install attempt $i failed; retrying in 20s"
             sleep 20
           done
-          echo "::error::npm ci failed after 3 attempts"; exit 1
+          echo "::error::npm install failed after 3 attempts"; exit 1
       - run: npm run smoke
