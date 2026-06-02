@@ -14,14 +14,28 @@ const fixturesDir = path.join(import.meta.dirname, 'fixtures');
 
 // PRESETS drives both the smoke-load loop and the cross-check against package.json
 // exports. Add/remove entries here when adding/removing a preset subpath. Each
-// entry specifies the fixture sample file to lint and whether the preset requires
-// type-checked rules (which need a projectService pointed at the fixtures tsconfig).
+// entry specifies the fixture sample file to lint, whether the preset requires
+// type-checked rules (which need a projectService pointed at the fixtures tsconfig),
+// and the load-bearing guard rules that must be present and enabled in the computed
+// config (assertGuards checks these).
+const COMMON = ['@typescript-eslint/no-explicit-any', 'unused-imports/no-unused-imports', 'no-restricted-syntax'];
+const NODE = 'n/prefer-node-protocol';
+const SWITCH = '@typescript-eslint/switch-exhaustiveness-check';
+
 const PRESETS = {
-  base: { sample: 'sample.ts', typeChecked: false },
-  lib: { sample: 'sample.ts', typeChecked: false },
-  'lib-typechecked': { sample: 'sample.ts', typeChecked: true },
-  nest: { sample: 'sample.ts', typeChecked: true },
-  react: { sample: 'sample.tsx', typeChecked: false },
+  base: { sample: 'sample.ts', typeChecked: false, requiredRules: [...COMMON] },
+  lib: { sample: 'sample.ts', typeChecked: false, requiredRules: [...COMMON, NODE] },
+  'lib-typechecked': { sample: 'sample.ts', typeChecked: true, requiredRules: [...COMMON, NODE, SWITCH] },
+  nest: {
+    sample: 'sample.ts',
+    typeChecked: true,
+    requiredRules: [...COMMON, NODE, SWITCH, '@typescript-eslint/no-floating-promises', 'no-console', 'prettier/prettier'],
+  },
+  react: {
+    sample: 'sample.tsx',
+    typeChecked: false,
+    requiredRules: [...COMMON, '@typescript-eslint/consistent-type-imports', '@typescript-eslint/no-import-type-side-effects'],
+  },
 };
 
 // Non-preset public subpaths (helpers / package.json) — exported but NOT smoke-
@@ -69,6 +83,33 @@ async function deepLint(name, meta, presetConfig) {
   return null;
 }
 
+/**
+ * Compute the merged config ESLint would apply to the fixture file and assert
+ * every load-bearing guard rule is present AND enabled (severity !== 0/off).
+ * Directly fails if a preset stops shipping a guard block. Does not need type
+ * info (calculateConfigForFile only resolves config), but we still layer the
+ * projectService for type-checked presets so the computed config matches what
+ * deepLint runs.
+ */
+async function assertGuards(meta, presetConfig) {
+  const overrideConfig = [...presetConfig];
+  if (meta.typeChecked) {
+    overrideConfig.push({
+      languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: fixturesDir } },
+    });
+  }
+  const eslint = new ESLint({ cwd: fixturesDir, overrideConfigFile: true, overrideConfig });
+  const config = await eslint.calculateConfigForFile(path.join(fixturesDir, meta.sample));
+  const missing = meta.requiredRules.filter((rule) => {
+    const entry = config.rules?.[rule];
+    if (!entry) return true;
+    // calculateConfigForFile normalizes every entry to [severity,...] with numeric severity; the scalar/'off' handling is defensive future-proofing.
+    const severity = Array.isArray(entry) ? entry[0] : entry;
+    return severity === 0 || severity === 'off';
+  });
+  return missing.length > 0 ? `missing/disabled guard rule(s): ${missing.join(', ')}` : null;
+}
+
 let failed = false;
 for (const name of mapKeys) {
   if (!presetExports.includes(name)) {
@@ -99,6 +140,13 @@ for (const name of mapKeys) {
         failed = true;
       } else {
         console.log(`✓ ${specifier}: lints a sample cleanly`);
+      }
+      const guardErr = await assertGuards(PRESETS[name], cfg);
+      if (guardErr) {
+        console.error(`✗ ${specifier}: ${guardErr}`);
+        failed = true;
+      } else {
+        console.log(`✓ ${specifier}: all ${PRESETS[name].requiredRules.length} guard rules present`);
       }
     }
   } catch (err) {
