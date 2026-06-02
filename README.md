@@ -139,6 +139,9 @@ punch-list for the exact snippet.
   one exception is a plugin a consumer references in its OWN local config (e.g.
   `web` keeps `eslint-plugin-i18next`).
 - Ships source only — nothing to build or push besides the `.js` files.
+- `eslint-plugin-prettier` in `nest` is **intentional** (single-run style gate),
+  not an oversight — Prettier's "don't lint with Prettier" guidance is noted and
+  consciously declined. See the `nest.js` header comment.
 
 ### Consumer hazard: `no-restricted-syntax` is replaced, not merged
 

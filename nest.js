@@ -26,6 +26,13 @@ import {
  *  - n/prefer-node-protocol — the `node:` builtin-prefix convention
  *  - switch-exhaustiveness-check — enum-saturated domain (run status, authType…)
  *  - no-console: error — backends log through KFLogger, never console
+ *  - prettier (via eslint-plugin-prettier/recommended) — INTENTIONAL: although
+ *    Prettier's docs discourage running it as a lint rule, we keep formatting in
+ *    the lint pass so a single `eslint` run gates style for the NestJS services
+ *    (no separate prettier step in each consumer's pre-commit). eslint-config-
+ *    prettier (bundled by /recommended) disables conflicting stylistic rules.
+ *    Revisit if lint-pass time becomes a problem — then move to a standalone
+ *    `prettier --check` + keep eslint-config-prettier.
  *
  * NO consistent-type-imports here: `emitDecoratorMetadata` makes it unsafe (it
  * would erase decorator-referenced types and collapse TypeORM/DI metadata). See
