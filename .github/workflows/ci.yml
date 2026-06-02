@@ -9,6 +9,9 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 env:
   HUSKY: '0'
   npm_config_fetch_retries: '5'
@@ -17,20 +20,33 @@ env:
   npm_config_fetch_timeout: '600000'
 
 # Plain-JS shared config — no build step. The smoke check sanity-loads every
-# preset (base/nest/react/lib/lib-typechecked) and asserts each is a non-empty
-# flat-config array, so a broken preset is caught here before it breaks all 10
-# consumers' lint runs. No private @kineticflux deps, so no git-auth block.
+# preset (base/nest/react/lib/lib-typechecked) through its published exports
+# subpath, asserts each is a non-empty flat-config array, deep-lints a fixture
+# sample, and verifies each preset still ships its load-bearing guard rules — so
+# a broken preset is caught here before it breaks all 10 consumers' lint runs.
+# format:check enforces the house Prettier style. No private @kineticflux deps,
+# so no git-auth block.
+#
+# NOTE (accepted trade-off): package-lock.json is gitignored, so the `npm
+# install` below floats to whatever transitive versions resolve at run time. A
+# bad upstream dep release can break this job non-deterministically. Accepted
+# because consumers each resolve their own deps (a lockfile here wouldn't help
+# them); if flakiness appears, pin a CI-only lockfile or add a scheduled run.
 jobs:
   smoke:
-    name: smoke (load all presets)
+    name: smoke (node ${{ matrix.node }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22', '25']
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: '25'
+          node-version: ${{ matrix.node }}
           # No `cache: npm`: package-lock.json is gitignored for this shared
           # config (consumers resolve their own deps), so there's no lockfile to
           # cache-key on — and `npm ci` would fail. Use `npm install` below.
@@ -42,4 +58,5 @@ jobs:
             sleep 20
           done
           echo "::error::npm install failed after 3 attempts"; exit 1
+      - run: npm run format:check
       - run: npm run smoke
