@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  HUSKY: '0'
+  npm_config_fetch_retries: '5'
+  npm_config_fetch_retry_mintimeout: '20000'
+  npm_config_fetch_retry_maxtimeout: '120000'
+  npm_config_fetch_timeout: '600000'
+
+# Plain-JS shared config — no build step. The smoke check sanity-loads every
+# preset (base/nest/react/lib/lib-typechecked) and asserts each is a non-empty
+# flat-config array, so a broken preset is caught here before it breaks all 10
+# consumers' lint runs. No private @kineticflux deps, so no git-auth block.
+jobs:
+  smoke:
+    name: smoke (load all presets)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '25'
+          cache: npm
+      - name: Install deps (retry — registry fetches can hit ECONNRESET)
+        run: |
+          for i in 1 2 3; do
+            npm ci && exit 0
+            echo "::warning::npm ci attempt $i failed; retrying in 20s"
+            sleep 20
+          done
+          echo "::error::npm ci failed after 3 attempts"; exit 1
+      - run: npm run smoke
