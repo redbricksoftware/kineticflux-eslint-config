@@ -48,8 +48,8 @@ const PRESETS = {
 
 // Non-preset public subpaths (helpers / package.json) — exported but NOT smoke-
 // loaded as flat-config arrays. Add new non-preset exports here, or the cross-check
-// will flag them as untested presets. ('package.json' is listed ahead of Task 7,
-// which adds that export.)
+// will flag them as untested presets. ('restricted-syntax' is the ipaddr-selectors
+// helper; 'package.json' is the manifest self-export — neither is a flat-config array.)
 const NON_PRESET_SUBPATHS = new Set(['restricted-syntax', 'package.json']);
 
 // Cross-check: every preset is exported, and every preset-shaped export is in the map.
