@@ -42,13 +42,7 @@ const PRESETS = {
   react: {
     sample: 'sample.tsx',
     typeChecked: false,
-    requiredRules: [
-      ...COMMON,
-      '@typescript-eslint/consistent-type-imports',
-      '@typescript-eslint/no-import-type-side-effects',
-      'react-hooks/rules-of-hooks',
-      'react-hooks/exhaustive-deps',
-    ],
+    requiredRules: [...COMMON, '@typescript-eslint/consistent-type-imports', '@typescript-eslint/no-import-type-side-effects', 'react-hooks/rules-of-hooks', 'react-hooks/exhaustive-deps'],
   },
 };
 
