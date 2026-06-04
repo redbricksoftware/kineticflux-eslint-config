@@ -24,6 +24,13 @@ import { sharedTsRules, unusedImportsConfig, typeImportsConfig, restrictedSyntax
  * react-refresh@0.5 DO support eslint 10, so they ship here today. Revisit
  * when the two laggard plugins publish eslint-10-compatible peers.
  *
+ * Track eslint-10 readiness quarterly:
+ *   eslint-plugin-react: https://github.com/jsx-eslint/eslint-plugin-react/issues/3699
+ *   eslint-plugin-jsx-a11y: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/issues/961
+ * When both merge eslint-10-compatible releases, add them here and remove this
+ * block. Missing jsx-a11y means no lint guard against jsx-key errors in map
+ * renders (subtle diffing bugs).
+ *
  * Consumers append package-local blocks: i18next sweeps, import boundaries,
  * test-only Node globals, and any react-refresh export exceptions for barrels.
  */

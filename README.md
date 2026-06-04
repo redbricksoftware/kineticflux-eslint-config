@@ -138,6 +138,15 @@ this preset once they publish eslint-10-compatible peers. A consumer that accept
 the peer risk early can force-install them via an npm `overrides` block — see the
 punch-list for the exact snippet.
 
+**Track eslint-10 readiness (re-check quarterly):**
+
+- `eslint-plugin-react` — <https://github.com/jsx-eslint/eslint-plugin-react/issues/3699>
+- `eslint-plugin-jsx-a11y` — <https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/issues/961>
+
+Until both ship, `web/` has no lint guard against `jsx-key` errors in map renders
+(subtle UI diffing bugs) or any accessibility rules. Once both publish
+eslint-10-compatible releases, add them to `react.js` and remove this section.
+
 ## Conventions
 
 - `eslint` is a **peerDependency**; every consumer already has `^10.4.x`.
