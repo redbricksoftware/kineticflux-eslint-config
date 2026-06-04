@@ -32,7 +32,7 @@ const PRESETS = {
   'lib-typechecked': {
     sample: 'sample.ts',
     typeChecked: true,
-    requiredRules: [...COMMON, NODE, SWITCH],
+    requiredRules: [...COMMON, NODE, SWITCH, '@typescript-eslint/no-floating-promises'],
   },
   nest: {
     sample: 'sample.ts',
@@ -42,7 +42,13 @@ const PRESETS = {
   react: {
     sample: 'sample.tsx',
     typeChecked: false,
-    requiredRules: [...COMMON, '@typescript-eslint/consistent-type-imports', '@typescript-eslint/no-import-type-side-effects'],
+    requiredRules: [
+      ...COMMON,
+      '@typescript-eslint/consistent-type-imports',
+      '@typescript-eslint/no-import-type-side-effects',
+      'react-hooks/rules-of-hooks',
+      'react-hooks/exhaustive-deps',
+    ],
   },
 };
 

@@ -31,6 +31,19 @@ export default [
   js.configs.recommended,
   ...tseslint.configs.recommended,
   reactHooks.configs.flat.recommended,
+  // Promote all react-hooks rules to 'error'. The upstream recommended config
+  // ships exhaustive-deps at 'warn' and the two newer v7 rules
+  // (incompatible-library, unsupported-syntax) also at 'warn'. Pin every hook
+  // rule explicitly here so a future upstream severity change cannot silently
+  // downgrade them, and so consumers get zero-warning lint runs by default.
+  {
+    rules: {
+      'react-hooks/rules-of-hooks': 'error',
+      'react-hooks/exhaustive-deps': 'error',
+      'react-hooks/incompatible-library': 'error',
+      'react-hooks/unsupported-syntax': 'error',
+    },
+  },
   reactRefresh.configs.vite,
   {
     languageOptions: {
