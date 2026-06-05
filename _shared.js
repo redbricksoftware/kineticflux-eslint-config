@@ -164,9 +164,47 @@ export const ipaddrRestrictedSyntaxSelectors = [
   },
 ];
 
+/**
+ * jsonwebtoken ESM-safety selectors. Different package, same hazard class as
+ * ipaddr.js (G5). jsonwebtoken's entry is `module.exports = { sign, verify,
+ * decode, ... }` — an object literal whose values are `require()` re-exports.
+ * cjs-module-lexer only resolves part of it under native ESM: a namespace import
+ * (`import * as jwt`) surfaces `decode` + `default` but leaves `jwt.sign`/
+ * `jwt.verify` as `undefined`, and a named import (`import { sign }`) fails to
+ * resolve. The result is `TypeError: jwt.sign is not a function` at runtime
+ * (hit twice: token-svc BillingExportCron + svc verifyAccessToken). Jest's ESM
+ * interop shim copies props, so unit tests do NOT catch it — this lint rule is
+ * the real guard. Use the default import `import jwt from 'jsonwebtoken'` (sign/
+ * verify/decode all hang off the default) and `import type { JwtPayload }` for
+ * types — type-only imports are erased so they're exempt below.
+ */
+export const jsonwebtokenRestrictedSyntaxSelectors = [
+  {
+    selector: "ImportDeclaration[source.value='jsonwebtoken'][importKind!='type'] > ImportNamespaceSpecifier",
+    message:
+      "Do not use `import * as jwt from 'jsonwebtoken'`. Under native ESM cjs-module-lexer leaves `jwt.sign`/`jwt.verify` `undefined` (TypeError: jwt.sign is not a function). Use the default import — `import jwt from 'jsonwebtoken'` — plus `import type { JwtPayload } from 'jsonwebtoken'` for types.",
+  },
+  {
+    selector: "ImportDeclaration[source.value='jsonwebtoken'][importKind!='type'] > ImportSpecifier[importKind!='type']",
+    message:
+      "Do not use value named imports from 'jsonwebtoken' (e.g. `import { sign } from 'jsonwebtoken'`). cjs-module-lexer does not surface `sign`/`verify` under native ESM. Use the default import — `import jwt from 'jsonwebtoken'`. Type-only imports (`import type { JwtPayload }`) are fine.",
+  },
+];
+
+/**
+ * All ESM/CJS-interop import guards, combined. A consumer with its OWN
+ * `no-restricted-syntax` block must spread THIS array (not just the ipaddr
+ * subset) so every guard survives the flat-config rule replacement — see the
+ * "Consumer hazard" note above.
+ */
+export const esmCjsInteropRestrictedSyntaxSelectors = [
+  ...ipaddrRestrictedSyntaxSelectors,
+  ...jsonwebtokenRestrictedSyntaxSelectors,
+];
+
 export const restrictedSyntaxConfig = {
   rules: {
-    'no-restricted-syntax': ['error', ...ipaddrRestrictedSyntaxSelectors],
+    'no-restricted-syntax': ['error', ...esmCjsInteropRestrictedSyntaxSelectors],
   },
 };
 

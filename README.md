@@ -162,11 +162,13 @@ eslint-10-compatible releases, add them to `react.js` and remove this section.
 
 Flat config does **not** merge a rule's options — a later config object that sets
 `no-restricted-syntax` REPLACES the whole array, silently dropping this package's
-ipaddr.js ESM guard. If a consumer needs its own `no-restricted-syntax` (uuid /
-orgId guards, etc.), spread the shared selectors back in:
+ESM/CJS-interop guards (ipaddr.js + jsonwebtoken — both packages whose function
+exports go `undefined` under a namespace/named import in native ESM). If a
+consumer needs its own `no-restricted-syntax` (uuid / orgId guards, etc.), spread
+the combined shared selectors back in:
 
 ```js
-import { ipaddrRestrictedSyntaxSelectors } from '@kineticflux/eslint-config/restricted-syntax';
+import { esmCjsInteropRestrictedSyntaxSelectors } from '@kineticflux/eslint-config/restricted-syntax';
 
 export default [
   ...nest,
@@ -174,10 +176,15 @@ export default [
     rules: {
       'no-restricted-syntax': [
         'error',
-        ...ipaddrRestrictedSyntaxSelectors,
+        ...esmCjsInteropRestrictedSyntaxSelectors,
         /* ...your package-local selectors... */
       ],
     },
   },
 ];
 ```
+
+> `esmCjsInteropRestrictedSyntaxSelectors` bundles every interop guard. The
+> narrower `ipaddrRestrictedSyntaxSelectors` / `jsonwebtokenRestrictedSyntaxSelectors`
+> are still exported for back-compat, but prefer the combined array so future
+> guards travel automatically.
