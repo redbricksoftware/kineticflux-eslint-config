@@ -197,10 +197,7 @@ export const jsonwebtokenRestrictedSyntaxSelectors = [
  * subset) so every guard survives the flat-config rule replacement — see the
  * "Consumer hazard" note above.
  */
-export const esmCjsInteropRestrictedSyntaxSelectors = [
-  ...ipaddrRestrictedSyntaxSelectors,
-  ...jsonwebtokenRestrictedSyntaxSelectors,
-];
+export const esmCjsInteropRestrictedSyntaxSelectors = [...ipaddrRestrictedSyntaxSelectors, ...jsonwebtokenRestrictedSyntaxSelectors];
 
 export const restrictedSyntaxConfig = {
   rules: {

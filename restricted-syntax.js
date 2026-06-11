@@ -4,8 +4,4 @@
 //
 // Prefer `esmCjsInteropRestrictedSyntaxSelectors` — it bundles every interop
 // guard (ipaddr.js + jsonwebtoken). The narrower exports are kept for back-compat.
-export {
-  esmCjsInteropRestrictedSyntaxSelectors,
-  ipaddrRestrictedSyntaxSelectors,
-  jsonwebtokenRestrictedSyntaxSelectors,
-} from './_shared.js';
+export { esmCjsInteropRestrictedSyntaxSelectors, ipaddrRestrictedSyntaxSelectors, jsonwebtokenRestrictedSyntaxSelectors } from './_shared.js';
