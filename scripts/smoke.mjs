@@ -142,6 +142,44 @@ async function assertGuards(meta, presetConfig) {
   return missing.length > 0 ? `missing/disabled guard rule(s): ${missing.join(', ')}` : null;
 }
 
+// The single guard rule every preset shares (via COMMON) that fires on a plain,
+// type-info-free violation. Used by assertFires to prove a guard actually REPORTS
+// on real violating input — not merely that it resolves in the computed config.
+const FIRE_RULE = '@typescript-eslint/no-explicit-any';
+const NEGATIVE_SAMPLE = 'sample-negative.ts';
+
+/**
+ * Lint the negative fixture (which contains an `any`) and assert FIRE_RULE
+ * actually reports a problem (eslint-config-01-F3). assertGuards proves a guard
+ * is CONFIGURED+enabled in the merged config; this proves it FIRES on real
+ * violating input, closing the "present-but-inert / mis-scoped so it never runs
+ * on the fixture" gap. Scoped to the one rule shared by every preset so a single
+ * trivial fixture covers all five without per-preset negative samples.
+ */
+async function assertFires(meta, presetConfig) {
+  const overrideConfig = [...presetConfig];
+  if (meta.typeChecked) {
+    overrideConfig.push({
+      languageOptions: {
+        parserOptions: { projectService: true, tsconfigRootDir: fixturesDir },
+      },
+    });
+  }
+  const eslint = new ESLint({
+    cwd: fixturesDir,
+    overrideConfigFile: true,
+    overrideConfig,
+  });
+  let results;
+  try {
+    results = await eslint.lintFiles([NEGATIVE_SAMPLE]);
+  } catch (err) {
+    return `threw while linting ${NEGATIVE_SAMPLE} — ${err.message}`;
+  }
+  const fired = results.flatMap((r) => r.messages).some((m) => m.ruleId === FIRE_RULE);
+  return fired ? null : `guard rule '${FIRE_RULE}' did NOT fire on the negative fixture (present-but-inert)`;
+}
+
 let failed = false;
 for (const name of mapKeys) {
   if (!presetExports.includes(name)) {
@@ -179,6 +217,13 @@ for (const name of mapKeys) {
         failed = true;
       } else {
         console.log(`✓ ${specifier}: all ${PRESETS[name].requiredRules.length} guard rules present`);
+      }
+      const fireErr = await assertFires(PRESETS[name], cfg);
+      if (fireErr) {
+        console.error(`✗ ${specifier}: ${fireErr}`);
+        failed = true;
+      } else {
+        console.log(`✓ ${specifier}: guard '${FIRE_RULE}' fires on a violating fixture`);
       }
     }
   } catch (err) {
