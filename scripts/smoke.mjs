@@ -42,7 +42,19 @@ const PRESETS = {
   react: {
     sample: 'sample.tsx',
     typeChecked: false,
-    requiredRules: [...COMMON, '@typescript-eslint/consistent-type-imports', '@typescript-eslint/no-import-type-side-effects', 'react-hooks/rules-of-hooks', 'react-hooks/exhaustive-deps'],
+    // react-hooks/incompatible-library + /unsupported-syntax are the two newer v7
+    // rules react.js explicitly pins from 'warn' up to 'error'. Asserting them here
+    // makes the smoke catch a silent severity downgrade — the exact regression the
+    // pin guards against (eslint-config-01-F4).
+    requiredRules: [
+      ...COMMON,
+      '@typescript-eslint/consistent-type-imports',
+      '@typescript-eslint/no-import-type-side-effects',
+      'react-hooks/rules-of-hooks',
+      'react-hooks/exhaustive-deps',
+      'react-hooks/incompatible-library',
+      'react-hooks/unsupported-syntax',
+    ],
   },
 };
 
