@@ -137,9 +137,15 @@ async function assertGuards(meta, presetConfig) {
     if (!entry) return true;
     // calculateConfigForFile normalizes every entry to [severity,...] with numeric severity; the scalar/'off' handling is defensive future-proofing.
     const severity = Array.isArray(entry) ? entry[0] : entry;
-    return severity === 0 || severity === 'off';
+    // Require ERROR — not merely "not off" (ESLINT-BUG-001/TEST-004/ARCH-003). A
+    // guard silently downgraded to 'warn' (numeric 1) passed the old
+    // `=== 0 || === 'off'` check, yet every consumer's error-gated lint run
+    // (default `eslint`, no --max-warnings 0) would stop failing on it — the exact
+    // react-hooks warn→error pin regression this assertion's own comment claims to
+    // catch. A guard rule that must fire the build is only meaningful at error.
+    return severity !== 2 && severity !== 'error';
   });
-  return missing.length > 0 ? `missing/disabled guard rule(s): ${missing.join(', ')}` : null;
+  return missing.length > 0 ? `missing/disabled/downgraded guard rule(s) (must be at 'error'): ${missing.join(', ')}` : null;
 }
 
 // The single guard rule every preset shares (via COMMON) that fires on a plain,
