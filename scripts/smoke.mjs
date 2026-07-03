@@ -22,22 +22,43 @@ const COMMON = ['@typescript-eslint/no-explicit-any', 'unused-imports/no-unused-
 const NODE = 'n/prefer-node-protocol';
 const SWITCH = '@typescript-eslint/switch-exhaustiveness-check';
 
+// forbiddenRules (ESLINT-TEST-002): rules that must be ABSENT or off in a preset.
+// The PRESETS map is otherwise a presence-only whitelist, so a preset-composition
+// mistake that ADDS a runtime-breaking rule is invisible. assertForbidden closes
+// that direction.
+//
+// - no-unused-vars must stay OFF everywhere: it is deliberately delegated to
+//   unused-imports (sharedTsRules sets it 'off'); re-enabling it produces
+//   duplicate reports on every unused binding.
+// - consistent-type-imports + no-import-type-side-effects are REACT-ONLY. In any
+//   decorator-bearing preset (base/lib/lib-typechecked/nest) emitDecoratorMetadata
+//   + import-type elision collapses design:type metadata and breaks TypeORM /
+//   class-validator / Nest DI at runtime (see _shared.js typeImportsConfig). A
+//   copy-paste of typeImportsConfig into nest/lib — easy, since react.js spreads
+//   it — would auto-fix decorator imports to `import type` across all backends and
+//   pass the old smoke. Forbid them everywhere except react.
+const COMMON_FORBIDDEN = ['@typescript-eslint/no-unused-vars'];
+const TYPE_IMPORT_FORBIDDEN = ['@typescript-eslint/consistent-type-imports', '@typescript-eslint/no-import-type-side-effects'];
+
 const PRESETS = {
-  base: { sample: 'sample.ts', typeChecked: false, requiredRules: [...COMMON] },
+  base: { sample: 'sample.ts', typeChecked: false, requiredRules: [...COMMON], forbiddenRules: [...COMMON_FORBIDDEN, ...TYPE_IMPORT_FORBIDDEN] },
   lib: {
     sample: 'sample.ts',
     typeChecked: false,
     requiredRules: [...COMMON, NODE],
+    forbiddenRules: [...COMMON_FORBIDDEN, ...TYPE_IMPORT_FORBIDDEN],
   },
   'lib-typechecked': {
     sample: 'sample.ts',
     typeChecked: true,
     requiredRules: [...COMMON, NODE, SWITCH, '@typescript-eslint/no-floating-promises'],
+    forbiddenRules: [...COMMON_FORBIDDEN, ...TYPE_IMPORT_FORBIDDEN],
   },
   nest: {
     sample: 'sample.ts',
     typeChecked: true,
     requiredRules: [...COMMON, NODE, SWITCH, '@typescript-eslint/no-floating-promises', 'no-console', 'prettier/prettier'],
+    forbiddenRules: [...COMMON_FORBIDDEN, ...TYPE_IMPORT_FORBIDDEN],
   },
   react: {
     sample: 'sample.tsx',
@@ -55,6 +76,9 @@ const PRESETS = {
       'react-hooks/incompatible-library',
       'react-hooks/unsupported-syntax',
     ],
+    // react correctly ENABLES the type-import rules (no emitDecoratorMetadata),
+    // so only the no-unused-vars policy is forbidden here.
+    forbiddenRules: [...COMMON_FORBIDDEN],
   },
 };
 
@@ -148,6 +172,40 @@ async function assertGuards(meta, presetConfig) {
   return missing.length > 0 ? `missing/disabled/downgraded guard rule(s) (must be at 'error'): ${missing.join(', ')}` : null;
 }
 
+/**
+ * The inverse of assertGuards (ESLINT-TEST-002): assert every rule in the
+ * preset's `forbiddenRules` is ABSENT or off in the merged config. Catches a
+ * preset-composition mistake that ADDS a rule the preset must not carry — e.g.
+ * spreading typeImportsConfig (consistent-type-imports) into nest/lib, which the
+ * package's own comments identify as runtime-breaking for TypeORM/DI under
+ * emitDecoratorMetadata. Presence-only requiredRules cannot see this direction.
+ */
+async function assertForbidden(meta, presetConfig) {
+  const forbidden = meta.forbiddenRules ?? [];
+  if (forbidden.length === 0) return null;
+  const overrideConfig = [...presetConfig];
+  if (meta.typeChecked) {
+    overrideConfig.push({
+      languageOptions: {
+        parserOptions: { projectService: true, tsconfigRootDir: fixturesDir },
+      },
+    });
+  }
+  const eslint = new ESLint({
+    cwd: fixturesDir,
+    overrideConfigFile: true,
+    overrideConfig,
+  });
+  const config = await eslint.calculateConfigForFile(path.join(fixturesDir, meta.sample));
+  const present = forbidden.filter((rule) => {
+    const entry = config.rules?.[rule];
+    if (!entry) return false; // absent → fine
+    const severity = Array.isArray(entry) ? entry[0] : entry;
+    return severity !== 0 && severity !== 'off'; // present AND enabled → violation
+  });
+  return present.length > 0 ? `forbidden rule(s) present+enabled (must be absent/off): ${present.join(', ')}` : null;
+}
+
 // The single guard rule every preset shares (via COMMON) that fires on a plain,
 // type-info-free violation. Used by assertFires to prove a guard actually REPORTS
 // on real violating input — not merely that it resolves in the computed config.
@@ -223,6 +281,13 @@ for (const name of mapKeys) {
         failed = true;
       } else {
         console.log(`✓ ${specifier}: all ${PRESETS[name].requiredRules.length} guard rules present`);
+      }
+      const forbiddenErr = await assertForbidden(PRESETS[name], cfg);
+      if (forbiddenErr) {
+        console.error(`✗ ${specifier}: ${forbiddenErr}`);
+        failed = true;
+      } else {
+        console.log(`✓ ${specifier}: no forbidden rules present`);
       }
       const fireErr = await assertFires(PRESETS[name], cfg);
       if (fireErr) {
