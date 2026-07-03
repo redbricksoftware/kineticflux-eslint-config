@@ -1,8 +1,8 @@
 # @kineticflux/eslint-config
 
 Shared ESLint **flat-config** presets for the kineticflux workspace. Plain JS,
-no build step. Consumed via GitHub URL (never `file:` — symlinks break flat-config
-plugin resolution and decorator metadata):
+no build step. Consumed via GitHub URL (never `file:` — a symlinked config resolves
+plugins against the wrong `node_modules`):
 
 ```jsonc
 // consumer package.json
@@ -51,6 +51,11 @@ npm update @kineticflux/eslint-config
   `emitDecoratorMetadata` (shared-dto entities/DTOs, NestJS DI) the rule would
   erase a decorator-referenced type and collapse the emitted `design:type`
   metadata to `Object`, breaking TypeORM/class-validator/DI at runtime.
+- **`no-restricted-syntax` ESM/CJS-interop guards** (all presets): ban
+  namespace/named imports of `ipaddr.js` and `jsonwebtoken` — whose function
+  exports go `undefined` under a namespace/named import in native ESM (the G5
+  crash class). See **Consumer hazard** below before overriding
+  `no-restricted-syntax` in a consumer.
 
 ### Evaluated and rejected: `import-x` no-cycle / extensions
 
@@ -135,8 +140,8 @@ supports eslint 10 (`eslint-plugin-react@7.37.5` peers `^9.7`,
 `eslint-plugin-jsx-a11y@6.10.2` peers `^9`). `react-hooks@7` and
 `react-refresh@0.5` do support eslint 10 and ship today. Add the two laggards to
 this preset once they publish eslint-10-compatible peers. A consumer that accepts
-the peer risk early can force-install them via an npm `overrides` block — see the
-punch-list for the exact snippet.
+the peer risk early can force-install them via an npm `overrides` block that
+relaxes each plugin's `eslint` peer to the workspace's eslint 10.
 
 **Track eslint-10 readiness (re-check quarterly):**
 
