@@ -76,25 +76,36 @@ const SWITCH = '@typescript-eslint/switch-exhaustiveness-check';
 const COMMON_FORBIDDEN = ['@typescript-eslint/no-unused-vars'];
 const TYPE_IMPORT_FORBIDDEN = ['@typescript-eslint/consistent-type-imports', '@typescript-eslint/no-import-type-side-effects'];
 
+// fireRules (ESLINT-TEST-006): rules that must actually REPORT on the general
+// firing fixture (sample-fire-negative.ts), not merely resolve in the config.
+// no-explicit-any + unused-imports fire in every preset; the Node/type-checked
+// guards are added per preset that ships them. (no-restricted-syntax has its own
+// dedicated interop firing test — see assertInteropFires.)
+const FIRE_COMMON = ['@typescript-eslint/no-explicit-any', 'unused-imports/no-unused-imports'];
+const FLOATING = '@typescript-eslint/no-floating-promises';
+
 const PRESETS = {
-  base: { sample: 'sample.ts', typeChecked: false, requiredRules: [...COMMON], forbiddenRules: [...COMMON_FORBIDDEN, ...TYPE_IMPORT_FORBIDDEN] },
+  base: { sample: 'sample.ts', typeChecked: false, requiredRules: [...COMMON], forbiddenRules: [...COMMON_FORBIDDEN, ...TYPE_IMPORT_FORBIDDEN], fireRules: [...FIRE_COMMON] },
   lib: {
     sample: 'sample.ts',
     typeChecked: false,
     requiredRules: [...COMMON, NODE],
     forbiddenRules: [...COMMON_FORBIDDEN, ...TYPE_IMPORT_FORBIDDEN],
+    fireRules: [...FIRE_COMMON, NODE],
   },
   'lib-typechecked': {
     sample: 'sample.ts',
     typeChecked: true,
-    requiredRules: [...COMMON, NODE, SWITCH, '@typescript-eslint/no-floating-promises'],
+    requiredRules: [...COMMON, NODE, SWITCH, FLOATING],
     forbiddenRules: [...COMMON_FORBIDDEN, ...TYPE_IMPORT_FORBIDDEN],
+    fireRules: [...FIRE_COMMON, NODE, FLOATING],
   },
   nest: {
     sample: 'sample.ts',
     typeChecked: true,
-    requiredRules: [...COMMON, NODE, SWITCH, '@typescript-eslint/no-floating-promises', 'no-console', 'prettier/prettier'],
+    requiredRules: [...COMMON, NODE, SWITCH, FLOATING, 'no-console', 'prettier/prettier'],
     forbiddenRules: [...COMMON_FORBIDDEN, ...TYPE_IMPORT_FORBIDDEN],
+    fireRules: [...FIRE_COMMON, NODE, FLOATING, 'no-console'],
   },
   react: {
     sample: 'sample.tsx',
@@ -115,6 +126,7 @@ const PRESETS = {
     // react correctly ENABLES the type-import rules (no emitDecoratorMetadata),
     // so only the no-unused-vars policy is forbidden here.
     forbiddenRules: [...COMMON_FORBIDDEN],
+    fireRules: [...FIRE_COMMON],
   },
 };
 
@@ -205,7 +217,20 @@ async function assertGuards(meta, presetConfig) {
     // catch. A guard rule that must fire the build is only meaningful at error.
     return severity !== 2 && severity !== 'error';
   });
-  return missing.length > 0 ? `missing/disabled/downgraded guard rule(s) (must be at 'error'): ${missing.join(', ')}` : null;
+  if (missing.length > 0) return `missing/disabled/downgraded guard rule(s) (must be at 'error'): ${missing.join(', ')}`;
+  // ESLINT-TEST-003: no-restricted-syntax present at 'error' but with an EMPTIED
+  // options array (`['error']`, no selectors) enforces nothing — assertGuards'
+  // presence+severity check alone passes it. Require the selector options to be
+  // present. (The interop firing test proves the selectors actually MATCH; this
+  // catches an emptied-options regression in every preset, incl. the type-checked
+  // ones the firing test doesn't exercise.)
+  if (meta.requiredRules.includes('no-restricted-syntax')) {
+    const nrs = config.rules?.['no-restricted-syntax'];
+    if (Array.isArray(nrs) && nrs.length <= 1) {
+      return `no-restricted-syntax is present at 'error' but carries no selector options (present-but-inert)`;
+    }
+  }
+  return null;
 }
 
 /**
@@ -242,19 +267,52 @@ async function assertForbidden(meta, presetConfig) {
   return present.length > 0 ? `forbidden rule(s) present+enabled (must be absent/off): ${present.join(', ')}` : null;
 }
 
-// The single guard rule every preset shares (via COMMON) that fires on a plain,
-// type-info-free violation. Used by assertFires to prove a guard actually REPORTS
-// on real violating input — not merely that it resolves in the computed config.
-const FIRE_RULE = '@typescript-eslint/no-explicit-any';
-const NEGATIVE_SAMPLE = 'sample-negative.ts';
+// ESM/CJS-interop firing test (ESLINT-ARCH-001/TEST-003/TEST-005/QUAL-002).
+// The interop `no-restricted-syntax` selectors are the package's raison-d'être
+// guards (the G5 crash class), and consumers' own jest suites are documented as
+// blind to it — so this smoke is the ONLY behavior test anywhere for them.
+const INTEROP_SAMPLE = 'sample-interop-negative.ts';
+// The four banned import shapes must fire; the two default imports and the two
+// type-only imports must NOT — so exactly 4 no-restricted-syntax reports.
+const EXPECTED_INTEROP_FIRES = 4;
+// General firing fixture for the non-interop guards (ESLINT-TEST-006).
+const FIRE_SAMPLE = 'sample-fire-negative.ts';
 
 /**
- * Lint the negative fixture (which contains an `any`) and assert FIRE_RULE
- * actually reports a problem (eslint-config-01-F3). assertGuards proves a guard
- * is CONFIGURED+enabled in the merged config; this proves it FIRES on real
- * violating input, closing the "present-but-inert / mis-scoped so it never runs
- * on the fixture" gap. Scoped to the one rule shared by every preset so a single
- * trivial fixture covers all five without per-preset negative samples.
+ * Lint the interop negative fixture and assert `no-restricted-syntax` reports on
+ * EXACTLY the four banned ipaddr.js/jsonwebtoken import shapes — not the default
+ * imports, not the type-only imports. A selector regression (typo, emptied
+ * options, importKind attribute break across an ESLint/parser major) drops the
+ * count below 4; a broken type-only exemption raises it above 4. Either fails.
+ * Run non-type-checked (no-restricted-syntax is AST-only and the banned modules
+ * need not resolve); the caller passes base + react to cover both composition
+ * paths (base-derived and non-base-derived).
+ */
+async function assertInteropFires(presetConfig) {
+  const eslint = new ESLint({ cwd: fixturesDir, overrideConfigFile: true, overrideConfig: presetConfig });
+  let results;
+  try {
+    results = await eslint.lintFiles([INTEROP_SAMPLE]);
+  } catch (err) {
+    return `threw while linting ${INTEROP_SAMPLE} — ${err.message}`;
+  }
+  const fired = results.flatMap((r) => r.messages).filter((m) => m.ruleId === 'no-restricted-syntax');
+  if (fired.length !== EXPECTED_INTEROP_FIRES) {
+    return `no-restricted-syntax fired on ${fired.length} interop line(s), expected exactly ${EXPECTED_INTEROP_FIRES} banned shape(s) — a selector regression or broken type-only exemption. Fired lines: ${fired.map((m) => m.line).join(', ') || 'none'}`;
+  }
+  return null;
+}
+
+/**
+ * Lint the general firing fixture and assert every rule in the preset's
+ * `fireRules` actually REPORTS (eslint-config-01-F3, extended to ESLINT-TEST-006).
+ * assertGuards proves a guard is CONFIGURED+enabled; this proves it FIRES on real
+ * violating input — the "present-but-inert / mis-scoped so it never runs on the
+ * fixture" gap. Covers the highest-value guards (no-floating-promises, no-console,
+ * prefer-node-protocol, unused-imports, no-explicit-any). Type-checked rules like
+ * no-floating-promises can only be proven this way — assertGuards resolves config
+ * without type info, so an inert type-checked rule (degraded projectService/type
+ * plumbing) would otherwise pass.
  */
 async function assertFires(meta, presetConfig) {
   const overrideConfig = [...presetConfig];
@@ -272,12 +330,13 @@ async function assertFires(meta, presetConfig) {
   });
   let results;
   try {
-    results = await eslint.lintFiles([NEGATIVE_SAMPLE]);
+    results = await eslint.lintFiles([FIRE_SAMPLE]);
   } catch (err) {
-    return `threw while linting ${NEGATIVE_SAMPLE} — ${err.message}`;
+    return `threw while linting ${FIRE_SAMPLE} — ${err.message}`;
   }
-  const fired = results.flatMap((r) => r.messages).some((m) => m.ruleId === FIRE_RULE);
-  return fired ? null : `guard rule '${FIRE_RULE}' did NOT fire on the negative fixture (present-but-inert)`;
+  const fired = new Set(results.flatMap((r) => r.messages).map((m) => m.ruleId));
+  const inert = (meta.fireRules ?? []).filter((rule) => !fired.has(rule));
+  return inert.length > 0 ? `guard rule(s) present but did NOT fire on the negative fixture (present-but-inert): ${inert.join(', ')}` : null;
 }
 
 let failed = false;
@@ -339,7 +398,18 @@ for (const name of mapKeys) {
         console.error(`✗ ${specifier}: ${fireErr}`);
         failed = true;
       } else {
-        console.log(`✓ ${specifier}: guard '${FIRE_RULE}' fires on a violating fixture`);
+        console.log(`✓ ${specifier}: all ${PRESETS[name].fireRules.length} fire rule(s) report on a violating fixture`);
+      }
+      // Interop selectors are AST-only and identical across presets; exercise them
+      // on base (base-derived path) and react (non-base-derived path).
+      if (name === 'base' || name === 'react') {
+        const interopErr = await assertInteropFires(cfg);
+        if (interopErr) {
+          console.error(`✗ ${specifier}: ${interopErr}`);
+          failed = true;
+        } else {
+          console.log(`✓ ${specifier}: no-restricted-syntax fires on exactly the ${EXPECTED_INTEROP_FIRES} banned interop shapes`);
+        }
       }
     }
   } catch (err) {

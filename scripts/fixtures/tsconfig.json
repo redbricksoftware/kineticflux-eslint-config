@@ -8,5 +8,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["sample.ts", "sample.tsx", "sample-negative.ts"]
+  "include": ["sample.ts", "sample.tsx", "sample-fire-negative.ts"]
 }

@@ -153,12 +153,16 @@ export const switchExhaustivenessRule = {
  */
 export const ipaddrRestrictedSyntaxSelectors = [
   {
-    selector: "ImportDeclaration[source.value='ipaddr.js'] > ImportNamespaceSpecifier",
+    // `[importKind!='type']` exempts type-only imports (`import type * as ipaddr`)
+    // — they are fully erased at compile time, so they cannot hit the runtime G5
+    // hazard. This mirrors the jsonwebtoken selectors below; without it the ipaddr
+    // guards falsely flagged harmless type-only imports (ESLINT-TEST-005).
+    selector: "ImportDeclaration[source.value='ipaddr.js'][importKind!='type'] > ImportNamespaceSpecifier",
     message:
       "Do not use `import * as ipaddr from 'ipaddr.js'`. ipaddr.js attaches its exports at runtime, so cjs-module-lexer only exposes `default` under native ESM — a namespace import is `undefined` at runtime. Use `import ipaddr from 'ipaddr.js'` instead.",
   },
   {
-    selector: "ImportDeclaration[source.value='ipaddr.js'] > ImportSpecifier",
+    selector: "ImportDeclaration[source.value='ipaddr.js'][importKind!='type'] > ImportSpecifier[importKind!='type']",
     message:
       "Do not use named imports from 'ipaddr.js' (e.g. `import { parse } from 'ipaddr.js'`). ipaddr.js attaches its exports at runtime, so cjs-module-lexer only exposes `default` under native ESM — named imports are `undefined` at runtime. Use `import ipaddr from 'ipaddr.js'` instead.",
   },
