@@ -1,16 +1,52 @@
 // Sanity-load every preset via its PUBLISHED exports subpath and assert it is a
 // non-empty flat-config array. Importing through the package name (Node
-// self-referencing) rather than a relative `../base.js` path means this also
-// validates the package.json `exports` map and `files` list — a preset that
-// loads fine on disk but is wired to the wrong subpath (or dropped from `files`)
-// is the exact drift that silently breaks all 10 consumers' lint runs, and a
-// relative-path smoke would sail right past it. Run with `npm run smoke` from
-// the package root.
+// self-referencing) rather than a relative `../base.js` path validates the
+// package.json `exports` MAP — a preset wired to the wrong subpath throws here.
+//
+// It does NOT validate the `files` allowlist (ESLINT-ARCH-002/QUAL-001/TEST-001):
+// Node self-referencing resolves against the on-disk working tree, where every
+// file exists regardless of `files`; that allowlist only takes effect when npm
+// packs the tarball for a `github:` consumer install (clone → prepare → pack).
+// So a preset (or _shared.js) dropped from `files` would resolve fine locally and
+// in CI yet be MISSING from every consumer's installed copy (ERR_MODULE_NOT_FOUND
+// on their next `npm update`). assertPacklist() below runs `npm pack --dry-run`
+// and asserts every exports target + _shared.js + README.md survives packing,
+// closing that gap. Run with `npm run smoke` from the package root.
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { ESLint } from 'eslint';
 import pkg from '../package.json' with { type: 'json' };
 
+const packageRoot = path.join(import.meta.dirname, '..');
 const fixturesDir = path.join(import.meta.dirname, 'fixtures');
+
+/**
+ * Files-list drift guard (ESLINT-ARCH-002/QUAL-001/TEST-001). Runs
+ * `npm pack --dry-run --json` — which applies the package.json `files` allowlist
+ * exactly as a `github:` consumer install does — and asserts every exports-map
+ * target, plus the shared _shared.js helper and README.md, is in the packed
+ * tarball. A file present on disk but omitted from `files` (the near-miss that
+ * happened with restricted-syntax.js) would pass the self-referencing import
+ * checks yet break every consumer install; only a pack-based check sees it.
+ */
+function assertPacklist() {
+  let packed;
+  try {
+    const out = execFileSync('npm', ['pack', '--dry-run', '--json'], { cwd: packageRoot, encoding: 'utf8' });
+    packed = JSON.parse(out);
+  } catch (err) {
+    return `npm pack --dry-run failed: ${err.message}`;
+  }
+  const entry = Array.isArray(packed) ? packed[0] : packed;
+  const packedPaths = new Set((entry?.files ?? []).map((f) => f.path));
+  // Every exports target file (base.js, nest.js, react.js, lib.js,
+  // lib-typechecked.js, restricted-syntax.js, package.json) + the shared helper
+  // that all presets import + the README that documents the consumer hazards.
+  const exportTargets = [...new Set(Object.values(pkg.exports).map((v) => v.replace(/^\.\//, '')))];
+  const required = [...exportTargets, '_shared.js', 'README.md'];
+  const missing = required.filter((f) => !packedPaths.has(f));
+  return missing.length > 0 ? `files-list drift — not in the packed tarball (add to package.json "files"): ${missing.join(', ')}` : null;
+}
 
 // PRESETS drives both the smoke-load loop and the cross-check against package.json
 // exports. Add/remove entries here when adding/removing a preset subpath. Each
@@ -256,6 +292,15 @@ for (const name of presetExports) {
     console.error(`✗ export './${name}' looks like a preset but is not in the smoke map (untested)`);
     failed = true;
   }
+}
+
+// Files-list drift guard — runs once (not per-preset).
+const packErr = assertPacklist();
+if (packErr) {
+  console.error(`✗ package pack: ${packErr}`);
+  failed = true;
+} else {
+  console.log('✓ package pack: every exports target + _shared.js + README.md survives the files allowlist');
 }
 
 for (const name of mapKeys) {
