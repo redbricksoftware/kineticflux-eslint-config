@@ -7,12 +7,12 @@ import { sharedTsRules, nodeJestGlobals, unusedImportsConfig, nodePluginConfig, 
  * nest — for the NestJS backends (eval-svc, svc, token-svc, sse-gateway).
  *
  * eslint recommended + typescript-eslint recommendedTypeChecked + prettier +
- * Node/Jest globals + ESM `sourceType` (#4) + the shared rules.
+ * Node/Jest globals + ESM `sourceType` + the shared rules.
  *
- * Recommendation #5: `no-floating-promises` is promoted to `error` (a forgotten
- * await on a tenant/money write is a real bug). The rest of the `no-unsafe-*`
- * family / require-await / unbound-method are left at the `error` they already
- * get from recommendedTypeChecked — no downgrade block.
+ * `no-floating-promises` is promoted to `error` (a forgotten await on a
+ * tenant/money write is a real bug). The rest of the `no-unsafe-*` family /
+ * require-await / unbound-method are left at the `error` they already get from
+ * recommendedTypeChecked — no downgrade block.
  *
  * Also bundles:
  *  - unused-imports (auto-fixable dead-import removal)
@@ -52,6 +52,9 @@ export default [
       ...sharedTsRules,
       ...switchExhaustivenessRule,
       '@typescript-eslint/no-floating-promises': 'error',
+      // endOfLine: 'auto' tolerates a consumer's checkout line endings (CRLF on a
+      // Windows clone) instead of hard-failing the lint pass on them — git's
+      // core.autocrlf owns normalization, not the lint gate.
       'prettier/prettier': ['error', { endOfLine: 'auto' }],
       'no-console': 'error',
     },

@@ -5,5 +5,4 @@ package-lock.json
 # js/mjs/json/md/yml, so no .ts/.tsx in this repo is format-checked at all):
 # the fixtures exist to exercise preset RULES, not house style, and must stay
 # free to carry whatever (possibly unformatted) shape a negative test needs.
-# (eslint-config-01-F5)
 scripts/fixtures

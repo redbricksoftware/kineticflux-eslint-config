@@ -18,18 +18,18 @@ import { sharedTsRules, unusedImportsConfig, typeImportsConfig, restrictedSyntax
  * are safe here because web has no `emitDecoratorMetadata`. They are excluded
  * from nest/lib for that exact reason — see _shared.js.
  *
- * DEFERRED (recommendation #10): `eslint-plugin-react` and
- * `eslint-plugin-jsx-a11y` are NOT included — neither supports eslint 10 yet
- * (react@7.37.5 peers ^9.7, jsx-a11y@6.10.2 peers ^9). react-hooks@7 and
- * react-refresh@0.5 DO support eslint 10, so they ship here today. Revisit
- * when the two laggard plugins publish eslint-10-compatible peers.
+ * DEFERRED: `eslint-plugin-react` and `eslint-plugin-jsx-a11y` are NOT included —
+ * neither supports eslint 10 yet (react@7.37.5 peers ^9.7, jsx-a11y@6.10.2 peers
+ * ^9). react-hooks@7 and react-refresh@0.5 DO support eslint 10, so they ship here
+ * today. Revisit when the two laggard plugins publish eslint-10-compatible peers.
  *
  * Track eslint-10 readiness quarterly:
  *   eslint-plugin-react: https://github.com/jsx-eslint/eslint-plugin-react/issues/3699
  *   eslint-plugin-jsx-a11y: https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/issues/961
  * When both merge eslint-10-compatible releases, add them here and remove this
- * block. Missing jsx-a11y means no lint guard against jsx-key errors in map
- * renders (subtle diffing bugs).
+ * block. Missing `eslint-plugin-react` means no `jsx-key` guard against missing
+ * keys in map renders (subtle diffing bugs); missing jsx-a11y means no
+ * accessibility rules.
  *
  * Consumers append package-local blocks: i18next sweeps, import boundaries,
  * test-only Node globals, and any react-refresh export exceptions for barrels.
@@ -55,6 +55,7 @@ export default [
   {
     languageOptions: {
       ecmaVersion: 2022,
+      sourceType: 'module',
       globals: globals.browser,
       parserOptions: { ecmaFeatures: { jsx: true } },
     },

@@ -68,7 +68,8 @@ export const unusedImportsConfig = {
  *
  * Only `prefer-node-protocol` today: the ESM migration standardized on the
  * `node:` builtin prefix (`node:fs`, not `fs`); this enforces it. Auto-fixable.
- * (Pinned to n@17 — n@18 adds a `ts-declaration-location` peer we don't want.)
+ * (Kept on major 17 (`^17`, so 17.x floats) — n@18 adds a `ts-declaration-location`
+ * peer we don't want. Re-check n@18 quarterly, as we do for the react laggards.)
  */
 export const nodePluginConfig = {
   plugins: { n: nodePlugin },
@@ -85,7 +86,8 @@ export const nodePluginConfig = {
  * it would convert a type that is referenced only in a decorated position into
  * `import type`, which TypeScript fully elides — the emitted `design:type`
  * metadata collapses to `Object` and TypeORM / class-validator / Nest DI break
- * at runtime. So it is deliberately excluded from the `nest` and `lib` presets.
+ * at runtime. So it is included ONLY in the `react` preset — deliberately excluded
+ * from every other preset (base / nest / lib / lib-typechecked).
  *
  * In web it is a clean win: keeping type-only imports from pulling heavy runtime
  * graphs is exactly what prevents the shared-dto root-barrel browser crash and
@@ -125,9 +127,11 @@ export const switchExhaustivenessRule = {
 /**
  * restricted-syntax — preventive ESM-import guards.
  *
- * Spread into EVERY preset (base/nest/react/lib/lib-typechecked) — note that
- * `nest` and `react` do NOT extend `base`, so this block ships independently in
- * all five rather than riding in via `base`.
+ * Present in EVERY preset (base/nest/react/lib/lib-typechecked) — note that
+ * `nest`, `react`, and `lib-typechecked` do NOT extend `base`, so this block is
+ * spread directly into those three (and into base itself). `lib` is the only
+ * preset that extends `base` (via `...base`), so it inherits the guard that way
+ * rather than including it directly.
  *
  * `ipaddr.js` guard: the package attaches its exports at runtime
  * (`module.exports = obj; obj.parse = ...`). Under native ESM, cjs-module-lexer
@@ -209,5 +213,5 @@ export const restrictedSyntaxConfig = {
   },
 };
 
-/** Node + Jest ambient globals — used by the lib and nest presets. */
+/** Node + Jest ambient globals — used by the lib, lib-typechecked and nest presets. */
 export const nodeJestGlobals = { ...globals.node, ...globals.jest };
