@@ -54,7 +54,11 @@ function assertPacklist() {
 // type-checked rules (which need a projectService pointed at the fixtures tsconfig),
 // and the load-bearing guard rules that must be present and enabled in the computed
 // config (assertGuards checks these).
-const COMMON = ['@typescript-eslint/no-explicit-any', 'unused-imports/no-unused-imports', 'no-restricted-syntax'];
+// unused-imports/no-unused-vars carries the whole `^_` ignore policy that replaces
+// the disabled @typescript-eslint/no-unused-vars (sharedTsRules sets that 'off').
+// Asserting it here (ESLINT-TEST-010) makes dropping the block — which would leave
+// consumers with NO unused-variable linting at all — a smoke failure.
+const COMMON = ['@typescript-eslint/no-explicit-any', 'unused-imports/no-unused-imports', 'unused-imports/no-unused-vars', 'no-restricted-syntax'];
 const NODE = 'n/prefer-node-protocol';
 const SWITCH = '@typescript-eslint/switch-exhaustiveness-check';
 
@@ -113,7 +117,7 @@ const PRESETS = {
     // react-hooks/incompatible-library + /unsupported-syntax are the two newer v7
     // rules react.js explicitly pins from 'warn' up to 'error'. Asserting them here
     // makes the smoke catch a silent severity downgrade — the exact regression the
-    // pin guards against (eslint-config-01-F4).
+    // pin guards against.
     requiredRules: [
       ...COMMON,
       '@typescript-eslint/consistent-type-imports',
@@ -132,8 +136,9 @@ const PRESETS = {
 
 // Non-preset public subpaths (helpers / package.json) — exported but NOT smoke-
 // loaded as flat-config arrays. Add new non-preset exports here, or the cross-check
-// will flag them as untested presets. ('restricted-syntax' is the ipaddr-selectors
-// helper; 'package.json' is the manifest self-export — neither is a flat-config array.)
+// will flag them as untested presets. ('restricted-syntax' is the ESM/CJS-interop
+// selectors helper — ipaddr.js + jsonwebtoken — exercised by assertRestrictedSyntaxSubpath
+// below, not the preset loop; 'package.json' is the manifest self-export.)
 const NON_PRESET_SUBPATHS = new Set(['restricted-syntax', 'package.json']);
 
 // Cross-check: every preset is exported, and every preset-shaped export is in the map.
@@ -230,6 +235,18 @@ async function assertGuards(meta, presetConfig) {
       return `no-restricted-syntax is present at 'error' but carries no selector options (present-but-inert)`;
     }
   }
+  // ESLINT-TEST-009: considerDefaultExhaustiveForUnions:true is switch-exhaustiveness-
+  // check's load-bearing option — the default (false) flagged 131 intentional partial
+  // switches across svc+runner for 1 real bug. Present-at-error passes the severity
+  // check even if the option is dropped, so assert it explicitly on the presets that
+  // ship the rule (nest, lib-typechecked).
+  if (meta.requiredRules.includes(SWITCH)) {
+    const sw = config.rules?.[SWITCH];
+    const opts = Array.isArray(sw) ? sw[1] : undefined;
+    if (opts?.considerDefaultExhaustiveForUnions !== true) {
+      return `${SWITCH} is missing considerDefaultExhaustiveForUnions:true (reverting to the default would flood consumers with false positives)`;
+    }
+  }
   return null;
 }
 
@@ -305,7 +322,7 @@ async function assertInteropFires(presetConfig) {
 
 /**
  * Lint the general firing fixture and assert every rule in the preset's
- * `fireRules` actually REPORTS (eslint-config-01-F3, extended to ESLINT-TEST-006).
+ * `fireRules` actually REPORTS (ESLINT-TEST-006).
  * assertGuards proves a guard is CONFIGURED+enabled; this proves it FIRES on real
  * violating input — the "present-but-inert / mis-scoped so it never runs on the
  * fixture" gap. Covers the highest-value guards (no-floating-promises, no-console,
@@ -339,6 +356,39 @@ async function assertFires(meta, presetConfig) {
   return inert.length > 0 ? `guard rule(s) present but did NOT fire on the negative fixture (present-but-inert): ${inert.join(', ')}` : null;
 }
 
+/**
+ * The public ./restricted-syntax subpath (ESLINT-BUG-005/QUAL-008/TEST-011/XUX-005/
+ * ARCH-007) is the documented consumer escape hatch for the flat-config
+ * replace-not-merge hazard — the ONLY way a consumer that defines its own
+ * no-restricted-syntax block keeps the G5 interop guards alive (README § "Consumer
+ * hazard"). The preset loop never imports it (it is in NON_PRESET_SUBPATHS), so a
+ * rename of the three re-exported selector arrays in _shared.js, or a broken
+ * exports-map entry, would keep every preset loading fine while breaking every
+ * consumer that spreads the guards back in. Load it here and assert its three named
+ * exports resolve to non-empty {selector,message} arrays, and that the combined
+ * array equals the two narrower ones concatenated.
+ */
+async function assertRestrictedSyntaxSubpath() {
+  let mod;
+  try {
+    mod = await import('@kineticflux/eslint-config/restricted-syntax');
+  } catch (err) {
+    return `./restricted-syntax threw on import — ${err.message}`;
+  }
+  const names = ['esmCjsInteropRestrictedSyntaxSelectors', 'ipaddrRestrictedSyntaxSelectors', 'jsonwebtokenRestrictedSyntaxSelectors'];
+  for (const n of names) {
+    const arr = mod[n];
+    if (!Array.isArray(arr) || arr.length === 0) return `export ${n} is not a non-empty array`;
+    const bad = arr.find((s) => typeof s?.selector !== 'string' || typeof s?.message !== 'string');
+    if (bad) return `export ${n} has an element missing a string selector/message`;
+  }
+  const { esmCjsInteropRestrictedSyntaxSelectors: combined, ipaddrRestrictedSyntaxSelectors: ipaddr, jsonwebtokenRestrictedSyntaxSelectors: jwt } = mod;
+  if (combined.length !== ipaddr.length + jwt.length) {
+    return `esmCjsInteropRestrictedSyntaxSelectors (${combined.length}) != ipaddr (${ipaddr.length}) + jsonwebtoken (${jwt.length})`;
+  }
+  return null;
+}
+
 let failed = false;
 for (const name of mapKeys) {
   if (!presetExports.includes(name)) {
@@ -360,6 +410,15 @@ if (packErr) {
   failed = true;
 } else {
   console.log('✓ package pack: every exports target + _shared.js + README.md survives the files allowlist');
+}
+
+// ./restricted-syntax helper subpath guard — runs once (not per-preset).
+const rsErr = await assertRestrictedSyntaxSubpath();
+if (rsErr) {
+  console.error(`✗ ./restricted-syntax: ${rsErr}`);
+  failed = true;
+} else {
+  console.log('✓ ./restricted-syntax: 3 named selector exports resolve to non-empty {selector,message} arrays');
 }
 
 for (const name of mapKeys) {
