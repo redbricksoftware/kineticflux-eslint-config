@@ -68,8 +68,22 @@ export const unusedImportsConfig = {
  *
  * Only `prefer-node-protocol` today: the ESM migration standardized on the
  * `node:` builtin prefix (`node:fs`, not `fs`); this enforces it. Auto-fixable.
- * (Kept on major 17 (`^17`, so 17.x floats) — n@18 adds a `ts-declaration-location`
- * peer we don't want. Re-check n@18 quarterly, as we do for the react laggards.)
+ *
+ * Bumped `^17` -> `^18` (2026-07-26): verified by diffing the installed 17.24.0
+ * vs 18.2.2 tarballs — `lib/rules/prefer-node-protocol.js` is byte-identical
+ * logic (only the package's own CJS->ESM conversion changed, same as this
+ * workspace's own ESM migration); the full `lib/rules/` file list is unchanged
+ * (no rule renames/removals). `ts-declaration-location` moved from a regular
+ * dependency to an OPTIONAL peerDependency in v18 (`peerDependenciesMeta:
+ * {optional:true}`) — it was already a transitive dep in v17, so this is a
+ * packaging reclassification, not a new heavy dependency. Empirically
+ * A/B-verified via a side-by-side eslint-plugin-n@17.24.0 vs @18.2.2 install
+ * against 10 real files from runner/svc plus a fixture exercising all 5 AST
+ * shapes the rule visits
+ * (import/export/dynamic-import/require, bare + `node:`-prefixed): identical
+ * output on both versions. See `scripts/fixtures/sample-node-protocol-negative.ts`
+ * for the regression-guard fixture. Re-check the NEXT major quarterly, as we do
+ * for the react laggards.
  */
 export const nodePluginConfig = {
   plugins: { n: nodePlugin },
