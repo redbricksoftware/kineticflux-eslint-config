@@ -320,6 +320,49 @@ async function assertInteropFires(presetConfig) {
   return null;
 }
 
+// n/prefer-node-protocol dedicated firing test (dependency-risk finding #43,
+// eslint-plugin-n 17->18 major bump, 2026-07-26). FIRE_SAMPLE above only exercises
+// ONE of the five AST shapes the rule's `create()` visits (a plain `import 'fs'` —
+// ImportDeclaration). eslint-plugin-n is bundled as a regular dependency and floats
+// via the unpinned `github:` install every consumer uses, so a future major that
+// changes require()/export/dynamic-import handling would reach every `lib`/
+// `lib-typechecked`/`nest` consumer with zero signal from FIRE_SAMPLE alone. This
+// fixture pairs a bare (must-fire) and already-`node:`-prefixed (must-NOT-fire)
+// example of each of the five shapes.
+const NODE_PROTOCOL_SAMPLE = 'sample-node-protocol-negative.ts';
+const EXPECTED_NODE_PROTOCOL_FIRES = 5;
+
+/**
+ * Lint the dedicated node-protocol fixture and assert n/prefer-node-protocol
+ * reports on EXACTLY the five bare-specifier shapes (ImportDeclaration,
+ * ExportAllDeclaration, ExportNamedDeclaration, ImportExpression,
+ * CallExpression(require)) — not the five already-compliant `node:`-prefixed
+ * pairs alongside them. Only called for presets that ship the rule (lib,
+ * lib-typechecked, nest — see PRESETS' requiredRules).
+ */
+async function assertNodeProtocolFires(meta, presetConfig) {
+  const overrideConfig = [...presetConfig];
+  if (meta.typeChecked) {
+    overrideConfig.push({
+      languageOptions: {
+        parserOptions: { projectService: true, tsconfigRootDir: fixturesDir },
+      },
+    });
+  }
+  const eslint = new ESLint({ cwd: fixturesDir, overrideConfigFile: true, overrideConfig });
+  let results;
+  try {
+    results = await eslint.lintFiles([NODE_PROTOCOL_SAMPLE]);
+  } catch (err) {
+    return `threw while linting ${NODE_PROTOCOL_SAMPLE} — ${err.message}`;
+  }
+  const fired = results.flatMap((r) => r.messages).filter((m) => m.ruleId === NODE);
+  if (fired.length !== EXPECTED_NODE_PROTOCOL_FIRES) {
+    return `${NODE} fired on ${fired.length} line(s) in ${NODE_PROTOCOL_SAMPLE}, expected exactly ${EXPECTED_NODE_PROTOCOL_FIRES} bare-specifier shape(s) — a rule regression (e.g. a future eslint-plugin-n bump changing require/export/dynamic-import handling). Fired lines: ${fired.map((m) => m.line).join(', ') || 'none'}`;
+  }
+  return null;
+}
+
 /**
  * Lint the general firing fixture and assert every rule in the preset's
  * `fireRules` actually REPORTS (ESLINT-TEST-006).
@@ -458,6 +501,17 @@ for (const name of mapKeys) {
         failed = true;
       } else {
         console.log(`✓ ${specifier}: all ${PRESETS[name].fireRules.length} fire rule(s) report on a violating fixture`);
+      }
+      // n/prefer-node-protocol dedicated firing test — only presets that ship the
+      // rule (lib, lib-typechecked, nest) carry it in requiredRules.
+      if (PRESETS[name].requiredRules.includes(NODE)) {
+        const nodeProtocolErr = await assertNodeProtocolFires(PRESETS[name], cfg);
+        if (nodeProtocolErr) {
+          console.error(`✗ ${specifier}: ${nodeProtocolErr}`);
+          failed = true;
+        } else {
+          console.log(`✓ ${specifier}: n/prefer-node-protocol fires on exactly the ${EXPECTED_NODE_PROTOCOL_FIRES} bare-specifier shapes (import/export/dynamic-import/require)`);
+        }
       }
       // Interop selectors are AST-only and identical across presets; exercise them
       // on base (base-derived path) and react (non-base-derived path).
