@@ -6,3 +6,6 @@ package-lock.json
 # the fixtures exist to exercise preset RULES, not house style, and must stay
 # free to carry whatever (possibly unformatted) shape a negative test needs.
 scripts/fixtures
+
+# Written and updated by the trail tool
+.trail/
