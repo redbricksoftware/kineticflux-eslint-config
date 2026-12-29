@@ -1,4 +1,28 @@
-# @kineticflux/eslint-config
+<h1 align="center">@kineticflux/eslint-config</h1>
+
+<p align="center">
+  Shared ESLint flat-config presets for the Kinetic Flux workspace.
+</p>
+
+<p align="center">
+  <a href="https://github.com/redbricksoftware/kineticflux-eslint-config/blob/main/package.json"><img src="https://img.shields.io/github/package-json/v/redbricksoftware/kineticflux-eslint-config?color=0ea5e9&label=version" alt="Version" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-22c55e" alt="License: MIT" /></a>
+  <a href="https://github.com/redbricksoftware/kineticflux-eslint-config/actions/workflows/ci.yml"><img src="https://github.com/redbricksoftware/kineticflux-eslint-config/actions/workflows/ci.yml/badge.svg?branch=main" alt="Build Status" /></a>
+  <a href="https://github.com/sponsors/redbricksoftware"><img src="https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-ea4aaa?logo=githubsponsors&logoColor=white" alt="Sponsor RedBrick Software" /></a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/ESLint-10-4B32C3?logo=eslint&logoColor=white" alt="ESLint 10" />
+  <img src="https://img.shields.io/badge/typescript--eslint-8-3178C6?logo=typescript&logoColor=white" alt="typescript-eslint 8" />
+  <img src="https://img.shields.io/badge/build%20step-none-10b981" alt="No build step" />
+</p>
+
+<p align="center">
+  <a href="#presets">Presets</a> ·
+  <a href="#usage">Usage</a> ·
+  <a href="#conventions">Conventions</a> ·
+  <a href="#license">License</a>
+</p>
 
 Shared ESLint **flat-config** presets for the kineticflux workspace. Plain JS,
 no build step. Consumed via GitHub URL (never `file:` — a symlinked config resolves
@@ -193,3 +217,7 @@ export default [
 > narrower `ipaddrRestrictedSyntaxSelectors` / `jsonwebtokenRestrictedSyntaxSelectors`
 > are still exported for back-compat, but prefer the combined array so future
 > guards travel automatically.
+
+## License
+
+[MIT](./LICENSE)
