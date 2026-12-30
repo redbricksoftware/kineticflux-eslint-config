@@ -218,6 +218,10 @@ export default [
 > are still exported for back-compat, but prefer the combined array so future
 > guards travel automatically.
 
+## Contributing
+
+Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Please report security problems privately, as described in [SECURITY.md](SECURITY.md).
+
 ## License
 
 [MIT](./LICENSE)
